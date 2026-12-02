@@ -1,38 +1,53 @@
 /* =====================================================================
    Capitolo 1 · Stanza: L'ATRIO DEL MUSEO
    Puzzle 0 (tutorial): la lanterna sveglia Gamberto nella fontana.
-   Puzzle 1 "La porta delle tre forme": vertebrati / invertebrati e simmetria.
+   Puzzle 1 "La porta delle tre targhe": vertebrati / invertebrati; riconoscere un invertebrato
+   da una descrizione (indovinello sulla targa, senza il nome). Otto casse: sei invertebrati di gruppi
+   diversi e due vertebrati. A ogni partita la porta sceglie a caso tre animali e, per ognuno,
+   una delle tre descrizioni: scelta salvata nella partita (flag.portaTarghe).
    Personaggi storici: Aristotele e Lamarck (ritratti che si animano).
    ===================================================================== */
 (function () {
   var C = Cap1;
 
   /* ---------- le casse di Etichetti e cosa contengono ---------- */
-  /* le casse NON stanno da sinistra a destra nell'ordine degli incavi della porta (si indovinerebbe senza ragionare) */
+  /* otto casse: tre a sinistra del portone, cinque a destra. Quali animali servono lo decide la porta a ogni partita. */
   var CASSE = [
     { id: "c1", ogg: "stella", x: 1086, y: 486, etichetta: "cassa.et.stella", rot: -6 },
     { id: "c2", ogg: "farfalla", x: 1140, y: 572, etichetta: "cassa.et.ali", rot: 4 },
     { id: "c3", ogg: "passero", x: 972, y: 478, etichetta: "cassa.et.ali2", rot: -3 },
     { id: "c4", ogg: "spugna", x: 918, y: 560, etichetta: "cassa.et.buchi", rot: 5 },
-    { id: "c5", ogg: "pesce", x: 1030, y: 566, etichetta: "cassa.et.strisce", rot: -4 }
+    { id: "c5", ogg: "pesce", x: 1030, y: 566, etichetta: "cassa.et.strisce", rot: -4 },
+    { id: "c6", ogg: "chiocciola", x: 462, y: 574, etichetta: "cassa.et.casa", rot: 3 },
+    { id: "c7", ogg: "medusa", x: 576, y: 570, etichetta: "cassa.et.gelatina", rot: -5 },
+    { id: "c8", ogg: "sanguisuga", x: 516, y: 484, etichetta: "cassa.et.spaghetto", rot: 4 }
   ];
   var VERTEBRATI = { passero: true, pesce: true };
-  var INCAVI = [
-    { id: "raggiata", x: 708, y: 414, ogg: "stella" },
-    { id: "bilaterale", x: 772, y: 414, ogg: "farfalla" },
-    { id: "nessuna", x: 836, y: 414, ogg: "spugna" }
-  ];
+  var INVERTEBRATI = ["stella", "farfalla", "spugna", "chiocciola", "sanguisuga", "medusa"];
+  /* i tre incavi del portone, numerati: sopra ognuno c'è una targa con un indovinello */
+  var INCAVI = [{ x: 708, y: 414 }, { x: 772, y: 414 }, { x: 836, y: 414 }];
 
-  function forma(id) {
-    var b = 'stroke="#1d1428" stroke-width="3" stroke-linejoin="round"';
-    if (id === "raggiata") return '<polygon points="30,6 35.6,22.3 52.8,22.6 39,33 44,49.4 30,39.5 16,49.4 21,33 7.2,22.6 24.4,22.3" fill="#1d1a2c" ' + b + "/>";
-    if (id === "bilaterale") return '<path d="M30 18 C20 6 6 8 8 22 C9 32 22 32 30 28 Z M30 18 C40 6 54 8 52 22 C51 32 38 32 30 28 Z M30 30 C22 38 12 46 18 52 C24 56 30 44 30 34 Z M30 30 C38 38 48 46 42 52 C36 56 30 44 30 34 Z" fill="#1d1a2c" ' + b + '/><path d="M30 6 L30 56" stroke="#ffd36b" stroke-width="1.5" stroke-dasharray="3 3"/>';
-    return '<path d="M14 22 Q10 10 24 12 Q30 4 40 12 Q54 12 50 26 Q58 38 44 44 Q40 56 26 50 Q10 52 12 38 Q4 30 14 22 Z" fill="#1d1a2c" ' + b + "/>";
+  /* la porta di questa partita: [{ ogg, d }] nell'ordine delle targhe (d = quale delle 3 descrizioni) */
+  function targhe(m) {
+    var t = m.stato.flag.portaTarghe;
+    if (!t || t.length !== 3) {
+      var pool = INVERTEBRATI.slice();
+      for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = pool[i]; pool[i] = pool[j]; pool[j] = x; }
+      t = pool.slice(0, 3).map(function (o) { return { ogg: o, d: 1 + Math.floor(Math.random() * 3) }; });
+      m.stato.flag.portaTarghe = t;
+    }
+    return t;
   }
-  function incavoSvg(inc, m) {
-    var pieno = m.flag("incavo-" + inc.id);
-    return '<svg viewBox="0 0 60 60"><rect x="1" y="1" width="58" height="58" rx="8" fill="#3a3850" stroke="#1d1428" stroke-width="2"/>' +
-      forma(inc.id) + (pieno ? '<g transform="translate(-2 -2) scale(.457)"><use href="#ogg-' + inc.ogg + '"/></g>' : "") + "</svg>";
+  function descrizione(m, k) { var t = targhe(m)[k]; return "porta.d." + t.ogg + "." + t.d; }
+  function piena(m, k) { return m.flag("targa-" + k); }
+  function nome(ogg) { return Lingue.semplice("ogg." + ogg); }
+
+  function incavoSvg(k, m) {
+    var t = targhe(m)[k];
+    var dentro = piena(m, k) ? '<g transform="translate(-2 -2) scale(.457)"><use href="#ogg-' + t.ogg + '"/></g>'
+      : '<rect x="10" y="10" width="40" height="40" rx="6" fill="#1d1a2c" stroke="#1d1428" stroke-width="2"/>' +
+        '<text x="30" y="40" text-anchor="middle" font-size="26" font-weight="bold" fill="#e8c96a" font-family="Georgia, serif">' + (k + 1) + "</text>";
+    return '<svg viewBox="0 0 60 60"><rect x="1" y="1" width="58" height="58" rx="8" fill="#3a3850" stroke="#1d1428" stroke-width="2"/>' + dentro + "</svg>";
   }
 
   /* ---------- vista "ai raggi X" (inventata per il gioco: lo diremo in «Vero o inventato?») ---------- */
@@ -50,7 +65,16 @@
         '<path d="M176 158 Q170 190 182 206 M196 152 Q192 190 204 208 M216 148 Q214 186 226 206" fill="none" stroke="#fff" stroke-width="3"/><circle cx="276" cy="110" r="22" fill="none" stroke="#fff" stroke-width="5"/><path d="M180 212 L176 260 M210 214 L214 262" ' + o + "/>",
       pesce: '<path d="M80 160 Q140 80 250 100 Q320 116 330 160 Q320 204 250 220 Q140 240 80 160 Z M80 160 L36 116 L46 160 L36 204 Z" ' + w + '/>' +
         '<path d="M70 160 L290 160" ' + o + '/><path d="M120 160 L104 124 M140 160 L126 116 M160 160 L148 110 M180 160 L172 106 M200 160 L196 104 M220 160 L220 106 M120 160 L104 196 M140 160 L126 204 M160 160 L148 210 M180 160 L172 214 M200 160 L196 216 M220 160 L220 214" fill="none" stroke="#fff" stroke-width="3"/>' +
-        '<circle cx="292" cy="146" r="22" fill="none" stroke="#fff" stroke-width="5"/>'
+        '<circle cx="292" cy="146" r="22" fill="none" stroke="#fff" stroke-width="5"/>',
+      chiocciola: '<path d="M60 250 Q56 220 100 214 L300 208 Q350 200 352 160 Q352 130 330 120 M110 214 Q70 140 150 100 Q240 70 270 150 Q284 214 200 222" ' + w + '/>' +
+        '<path d="M190 214 Q250 200 250 156 Q246 116 200 114 Q156 118 158 156 Q162 190 196 186 Q222 182 220 158 Q214 140 196 144" ' + w + '/>' +
+        '<path d="M330 122 Q334 80 318 56 M344 132 Q376 100 388 70" ' + w + "/>",
+      sanguisuga: '<path d="M100 250 Q60 190 120 160 Q200 124 170 80 Q160 56 190 50" fill="none" stroke="#bfe6ff" stroke-width="34" stroke-linecap="round" opacity=".35"/>' +
+        '<path d="M100 250 Q60 190 120 160 Q200 124 170 80 Q160 56 190 50" fill="none" stroke="#bfe6ff" stroke-width="30" stroke-linecap="butt" stroke-dasharray="3 12" opacity=".9"/>' +
+        '<ellipse cx="102" cy="254" rx="22" ry="14" ' + w + '/><circle cx="192" cy="48" r="10" ' + w + "/>",
+      medusa: '<path d="M110 160 Q116 60 210 60 Q304 60 310 160 Q280 148 260 160 Q236 148 210 160 Q184 148 160 160 Q136 148 110 160 Z" ' + w + '/>' +
+        '<path d="M124 160 q-14 40 6 80 M160 160 q14 50 -6 100 M210 160 q-10 50 10 110 M260 160 q14 46 -6 96 M296 160 q12 36 -2 70" ' + w + '/>' +
+        '<circle cx="210" cy="112" r="20" fill="none" stroke="#bfe6ff" stroke-width="3" stroke-dasharray="6 6"/>'
     };
     return '<svg class="raggi-x" viewBox="0 0 420 320">' + art[ogg] + "</svg>";
   }
@@ -153,33 +177,57 @@
     }
   }
 
-  /* un esemplare messo nella porta: la classe sceglie l'incavo */
-  async function mettiNellaPorta(m, ogg) {
-    C.domanda(m, "porta-" + ogg, ["hq.porta.indizio", VERTEBRATI[ogg] ? "q1.invertebrati" : "q1.simmetria", "hq.porta." + ogg]);
-    var v = await m.scegli([
-      { testo: "porta.incavo.raggiata", valore: "raggiata" },
-      { testo: "porta.incavo.bilaterale", valore: "bilaterale" },
-      { testo: "porta.incavo.nessuna", valore: "nessuna" }
-    ], "porta.bivio");
-    C.domanda(m, null);
+  /* aiuti a gradini della domanda «sotto quale targa?» (indizio -> caratteristiche del gruppo -> soluzione) */
+  function aiutoDomanda(m, ogg) {
+    var k = targhe(m).map(function (t) { return t.ogg; }).indexOf(ogg);
+    var sol = VERTEBRATI[ogg] ? "hq.porta." + ogg : k < 0 ? "hq.porta.nessuna" : "hq.porta.sotto";
+    m.aiutoQui({ id: "q-porta-" + ogg, chi: C.chi(m), param: { animale: nome(ogg), n: k + 1 },
+      chiavi: ["hq.porta.indizio", VERTEBRATI[ogg] ? "q1.invertebrati" : "porta.car." + ogg, sol] });
+  }
+
+  /* un esemplare messo nella porta: sotto la targa k (se k non c'è, la sceglie la classe) */
+  async function mettiNellaPorta(m, ogg, k) {
+    if (k === undefined) {
+      aiutoDomanda(m, ogg);
+      k = await m.scegli([0, 1, 2].map(function (i) {
+        return piena(m, i) ? { testo: "porta.opz.piena", valore: i, param: { n: i + 1, animale: nome(targhe(m)[i].ogg) } }
+          : { testo: "porta.opz", valore: i, param: { n: i + 1, d: Lingue.semplice(descrizione(m, i)) } };
+      }), "porta.bivio");
+      m.aiutoQui(null);
+    }
+    if (piena(m, k)) return "porta.giaPieno";
     if (VERTEBRATI[ogg]) {
       m.suono("errore"); m.errore("p1-vertebrato");
       await m.pensa("porta.rifiuta");
       return m.dice(C.chi(m), "porta.vertebrato." + ogg);
     }
-    var giusto = INCAVI.filter(function (i) { return i.ogg === ogg; })[0];
-    if (giusto.id !== v) {
-      m.suono("errore"); m.errore("p1-simmetria");
+    if (targhe(m)[k].ogg !== ogg) {
+      m.suono("errore"); m.errore("p1-descrizione");
       await m.pensa("porta.nonEntra");
-      return m.dice(C.chi(m), "porta.simmetria." + ogg);
+      return m.dice(C.chi(m), "porta.car." + ogg);
     }
-    if (m.flag("incavo-" + v)) return "porta.giaPieno";
     m.togli(ogg);
-    m.flag("incavo-" + v, true);
+    m.flag("targa-" + k, true);
     m.suono("prendi");
-    C.scintille(m, giusto.x + 28, giusto.y + 28);
-    await m.pensa("porta.entra." + ogg);
-    if (INCAVI.every(function (i) { return m.flag("incavo-" + i.id); })) await apriPorta(m);
+    C.scintille(m, INCAVI[k].x + 28, INCAVI[k].y + 28);
+    await m.pensa("porta.entra", { animale: nome(ogg), n: k + 1 });
+    if ([0, 1, 2].every(function (i) { return piena(m, i); })) await apriPorta(m);
+  }
+
+  /* guardare il portone: le tre targhe da leggere insieme */
+  async function leggiTarghe(m) {
+    m.annota("q1.porta");
+    await m.pensa("porta.guarda");
+    await m.pannello(function (p, chiudi) {
+      var h = '<h2 style="text-align:center">' + Lingue.html("porta.targhe.titolo") + "</h2>";
+      [0, 1, 2].forEach(function (i) {
+        h += '<p style="margin:12px 0"><b>' + (i + 1) + ".</b> " +
+          (piena(m, i) ? Lingue.html("porta.targa.piena", { animale: nome(targhe(m)[i].ogg) }) : "«" + Lingue.html(descrizione(m, i)) + "»") + "</p>";
+      });
+      p.innerHTML = h;
+      var b = document.createElement("button"); b.className = "pn-tasto principale"; b.innerHTML = Lingue.html("ui.chiudi");
+      b.addEventListener("click", chiudi); p.appendChild(b);
+    });
   }
 
   async function apriPorta(m) {
@@ -207,7 +255,10 @@
     if (!C.svegli(m)) return { id: "a-gamb", chi: "nina", chiavi: ["aiuto1.b1", "aiuto1.b2"] };
     if (!m.flag("lamarckSveglio")) return { id: "a-ritr", chi: chi, chiavi: ["aiuto1.r1", "aiuto1.r2", "aiuto1.r3"] };
     if (m.ha("lente")) return { id: "a-lente", chi: chi, chiavi: ["aiuto1.l1", "aiuto1.l2"] };
-    return { id: "a-porta", chi: chi, chiavi: ["aiuto1.p1", "aiuto1.p2", "aiuto1.p3", "aiuto1.p4"] };
+    var t = targhe(m);
+    return { id: "a-porta", chi: chi, chiavi: ["aiuto1.p1", "aiuto1.p2", "aiuto1.p3", "aiuto1.p4"],
+      param: { g1: Lingue.semplice("gruppo." + t[0].ogg), g2: Lingue.semplice("gruppo." + t[1].ogg), g3: Lingue.semplice("gruppo." + t[2].ogg),
+        a1: nome(t[0].ogg), a2: nome(t[1].ogg), a3: nome(t[2].ogg) } };
   };
 
   /* ---------- la stanza ---------- */
@@ -234,9 +285,9 @@
       svg: '<svg viewBox="-100 -700 220 715"><use href="#etichetti" x="-100" y="-700" width="220" height="715" style="filter:brightness(0)"/></svg>',
       visibile: function (m) { return m.flag("ombraInCorso"); } }
   ];
-  INCAVI.forEach(function (inc) {
-    elementi.push({ id: "incavo-" + inc.id, classe: "incavo", x: inc.x, y: inc.y, larghezza: 56, altezza: 56,
-      svg: "", visibile: function (m) { return !m.flag("portaAperta"); }, _incavo: inc });
+  INCAVI.forEach(function (inc, k) {
+    elementi.push({ id: "incavo-" + (k + 1), classe: "incavo", x: inc.x, y: inc.y, larghezza: 56, altezza: 56,
+      svg: "", visibile: function (m) { return !m.flag("portaAperta"); }, _incavo: k });
   });
   CASSE.forEach(function (c) {
     elementi.push({ id: "cassa-" + c.id, classe: "cassa", x: c.x, y: c.y, larghezza: 112, altezza: 91,
@@ -244,6 +295,18 @@
     elementi.push({ id: "et-" + c.id, classe: "etichetta rosa piccola", testo: c.etichetta, x: c.x + 4, y: c.y + 46, rotazione: c.rot,
       visibile: function (m) { return !m.flag("aperta-" + c.id); } });
   });
+
+  /* cosa succede usando un oggetto sul portone (con k: direttamente sotto quella targa) */
+  function conPorta(k) {
+    var con = {
+      gamberto: function (m) { return m.dice("gamberto", "porta.gamberto"); },
+      lanterna: "porta.lanterna"
+    };
+    INVERTEBRATI.concat(Object.keys(VERTEBRATI)).forEach(function (ogg) {
+      con[ogg] = function (m) { return mettiNellaPorta(m, ogg, k); };
+    });
+    return con;
+  }
 
   var hotspot = [
     { id: "lunetta", nome: "hs.lunetta", forma: "M680 250 A120 120 0 0 1 920 250 Z", arrivo: [800, 720], guarda: "lunetta.guarda", usa: "lunetta.usa", parla: "lunetta.parla" },
@@ -259,19 +322,11 @@
       guarda: function (m) { return m.flag("lamarckSveglio") ? "lamarck.guarda.sveglio" : "lamarck.guarda"; },
       usa: "ritratto.usa", parla: parlaLamarck,
       con: { lanterna: svegliaLamarck, "lanterna-lente": svegliaLamarck, gamberto: function (m) { return m.dice("gamberto", "ritratto.gamberto"); } } },
-    { id: "porta", nome: "hs.porta", forma: "M690 270 L910 270 L910 610 L690 610 Z", arrivo: [800, 700],
+    { id: "porta", nome: "hs.porta", forma: "M690 270 L910 270 L910 610 L690 610 Z", arrivo: [600, 720], verso: 1,
       presente: function (m) { return !m.flag("portaAperta"); },
-      guarda: function (m) { m.annota("q1.porta"); return "porta.guarda"; },
+      guarda: leggiTarghe,
       usa: "porta.usa", parla: "porta.parla",
-      con: {
-        stella: function (m) { return mettiNellaPorta(m, "stella"); },
-        farfalla: function (m) { return mettiNellaPorta(m, "farfalla"); },
-        spugna: function (m) { return mettiNellaPorta(m, "spugna"); },
-        passero: function (m) { return mettiNellaPorta(m, "passero"); },
-        pesce: function (m) { return mettiNellaPorta(m, "pesce"); },
-        gamberto: function (m) { return m.dice("gamberto", "porta.gamberto"); },
-        lanterna: "porta.lanterna"
-      } },
+      con: conPorta() },
     { id: "porta-aperta", nome: "hs.portaAperta", forma: "M690 270 L910 270 L910 610 L690 610 Z", arrivo: [800, 690],
       presente: function (m) { return m.flag("portaAperta"); },
       uscita: { stanza: "sala", arrivo: [800, 840, 1, "schiena"],
@@ -288,6 +343,17 @@
     { id: "cordone", nome: "hs.cordone", forma: "M18 676 L84 676 L84 900 L18 900 Z", arrivo: [150, 830], verso: -1,
       guarda: "cordone.guarda", usa: "cordone.usa", parla: "cordone.parla" }
   ];
+  /* ogni targa si legge anche da sola, e un animale si può appoggiare direttamente sotto una targa */
+  INCAVI.forEach(function (inc, k) {
+    hotspot.push({ id: "targa-" + (k + 1), nome: "hs.targa" + (k + 1), forma: "M" + (inc.x - 4) + " " + (inc.y - 4) + " L" + (inc.x + 60) + " " + (inc.y - 4) + " L" + (inc.x + 60) + " " + (inc.y + 60) + " L" + (inc.x - 4) + " " + (inc.y + 60) + " Z", arrivo: [600, 720], verso: 1,
+      presente: function (m) { return !m.flag("portaAperta"); },
+      guarda: function (m) {
+        if (piena(m, k)) return m.pensa("porta.targa.piena", { animale: nome(targhe(m)[k].ogg) });
+        return m.pensa("porta.targa.leggi", { n: k + 1, d: Lingue.semplice(descrizione(m, k)) });
+      },
+      usa: "porta.usa", parla: "porta.parla",
+      con: conPorta(k) });
+  });
   CASSE.forEach(function (c) {
     hotspot.push({ id: "cassa-" + c.id, nome: "hs.cassa", forma: "M" + c.x + " " + c.y + " l112 0 l0 91 l-112 0 Z", arrivo: [c.x + 56, 720],
       presente: function (m) { return !m.flag("aperta-" + c.id); },
@@ -318,7 +384,7 @@
     scala: { lontano: { y: 690, s: 0.84 }, vicino: { y: 860, s: 1 } },
     attori: [
       { id: "nina", simbolo: "nina", viste: { fronte: "nina", profilo: "nina-profilo", schiena: "nina-schiena" },
-        vista: [-110, -600, 230, 615], piedi: [5, 0], altezza: 520, x: 640, y: 800, dir: 1, alone: true,
+        vista: [-110, -600, 230, 615], piedi: [5, 0], altezza: 520, x: 330, y: 800, dir: 1, alone: true,
         aggiorna: function (a, m) {
           var ha = m.ha("lanterna") || m.ha("lanterna-lente");
           a.corpo.style.setProperty("--lanterna", ha ? 1 : 0);
@@ -334,7 +400,7 @@
   /* gli incavi e le casse cambiano aspetto: il loro disegno si calcola ogni volta */
   var originale = elementi.slice();
   originale.forEach(function (e) {
-    if (e._incavo) Object.defineProperty(e, "svg", { get: function () { return incavoSvg(e._incavo, Motore._api()); } });
+    if (e._incavo !== undefined) Object.defineProperty(e, "svg", { get: function () { return incavoSvg(e._incavo, Motore._api()); } });
     if (e._cassa) Object.defineProperty(e, "svg", { get: function () {
       var aperta = Motore._api().flag("aperta-" + e._cassa.id);
       return '<svg viewBox="0 0 160 130"><use href="#' + (aperta ? "cassa-aperta" : "cassa") + '"/></svg>';

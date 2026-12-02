@@ -39,6 +39,7 @@ Piattaforma.gioco({
         "giochi/scienze/grafica/cap1-atrio.js",
         "giochi/scienze/grafica/cap1-serra.js",
         "giochi/scienze/grafica/cap1-insetti.js",
+        "giochi/scienze/grafica/cap1-casse.js",
         "giochi/scienze/capitoli/01-invertebrati/capitolo.js",
         "giochi/scienze/capitoli/01-invertebrati/stanze/atrio.js",
         "giochi/scienze/capitoli/01-invertebrati/stanze/sala.js",
@@ -51,11 +52,12 @@ Piattaforma.gioco({
         "giochi/scienze/capitoli/01-invertebrati/testi/es.js",
         "giochi/scienze/capitoli/01-invertebrati/testi/ar.js"
       ],
-      argomenti: ["invertebrati e vertebrati", "simmetria (raggiata, bilaterale, nessuna)", "poriferi", "cnidari e ciclo della medusa",
+      argomenti: ["invertebrati e vertebrati", "simmetria (raggiata, bilaterale, nessuna)", "riconoscere i gruppi di invertebrati da una descrizione", "poriferi", "cnidari e ciclo della medusa",
         "classi dei molluschi", "echinodermi", "vermi (platelminti, nematodi, anellidi)", "metamorfosi", "artropodi (insetti, aracnidi, crostacei, miriapodi)", "società degli insetti"],
       errori: {
         "p1-vertebrato": "Un vertebrato (passero o pesce) scambiato per invertebrato",
         "p1-simmetria": "Simmetria sbagliata (raggiata, bilaterale, nessuna)",
+        "p1-descrizione": "Invertebrato messo sotto una descrizione che non è la sua",
         "p2-corallo-pietra": "Il corallo scambiato per una pietra",
         "p2-corallo-pianta": "Il corallo scambiato per una pianta",
         "p2-spugna-vegetale": "La spugna scambiata per un vegetale",
