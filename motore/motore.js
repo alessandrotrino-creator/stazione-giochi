@@ -77,7 +77,7 @@ var Motore = (function () {
       '<div class="sottotitoli"><div class="st-righe"></div><div class="st-tocca" data-t="ui.tocca"></div></div>' +
       '<div class="scelte"></div>' +
       '<div class="velo"></div><div class="pannello" role="dialog"></div>' +
-      '<div class="cursore"></div><div class="avviso"></div>';
+      '<div class="cursore"></div><div class="nome-cursore"></div><div class="avviso"></div>';
     D.palco.appendChild(D.sfondo);
     D.palco.appendChild(D.elementi);
     D.palco.appendChild(D.attori);
@@ -86,14 +86,16 @@ var Motore = (function () {
     D.palco.appendChild(D.ui);
     D.contenitore.appendChild(D.palco);
     document.body.appendChild(D.contenitore);
-    ["riga-azione", "biglietto", "clessidra", "bozza", "inventario", "inv-oggetti", "ventaglio", "sottotitoli", "st-righe", "scelte", "velo", "pannello", "cursore", "avviso"]
+    ["riga-azione", "biglietto", "clessidra", "bozza", "inventario", "inv-oggetti", "ventaglio", "sottotitoli", "st-righe", "scelte", "velo", "pannello", "cursore", "nome-cursore", "avviso"]
       .forEach(function (c) { D[c] = D.ui.querySelector("." + c); });
 
     D.palco.addEventListener("click", clicPalco);
     D.palco.addEventListener("pointermove", muoviCursore);
     D.palco.addEventListener("contextmenu", function (e) { e.preventDefault(); deseleziona(); });
-    D.hotspot.addEventListener("mouseover", function (e) { var h = trovaHotspot(e.target); if (h) mostraRigaAzione(h); });
-    D.hotspot.addEventListener("mouseout", function () { mostraRigaAzione(null); });
+    D.palco.addEventListener("pointerdown", function (e) { tocco = e.pointerType === "touch"; }, true);
+    D.palco.addEventListener("dblclick", function (e) { e.preventDefault(); });
+    D.hotspot.addEventListener("mouseover", function (e) { if (tocco) return; var h = trovaHotspot(e.target); if (h) evidenzia(h, puntoPalco(e)); });
+    D.hotspot.addEventListener("mouseout", function () { if (!tocco) evidenzia(null); });
     D.ui.querySelectorAll("[data-azione]").forEach(function (b) {
       b.addEventListener("click", function (e) { e.stopPropagation(); azioneTasto(b.getAttribute("data-azione")); });
     });
@@ -128,6 +130,8 @@ var Motore = (function () {
   function disegnaStanza() {
     var s = stanza();
     Grafica.disegnaSfondo(s.sfondo, D.sfondo);
+    // la luce della stanza sugli oggetti appoggiati (così non sembrano incollati sopra lo sfondo)
+    D.palco.style.setProperty("--tinta", s.tinta || "brightness(1)");
     D.attori.innerHTML = ""; attori = {};
     (s.attori || []).forEach(function (a) { creaAttore(a); });
     var p = protagonista();
@@ -155,8 +159,18 @@ var Motore = (function () {
     });
   }
 
+  /* vita della scena: elementi che «emettono» qualcosa a intervalli (bolle in una vasca, gocce di una fontana…) */
+  var emettitori = [];
+  function avviaEmettitore(e) {
+    var o = e.emetti, cx = e.x + (e.larghezza || 0) / 2, cy = e.y + (e.altezza || 0) / 2;
+    emettitori.push(setInterval(function () {
+      if (document.hidden || pannelloCorrente) return;
+      particelle(o.tipo, cx + (Math.random() - 0.5) * (o.largo || 0), cy + (Math.random() - 0.5) * (o.alto || 0), o.n || 4);
+    }, (o.ogni || 2500) * (0.8 + Math.random() * 0.4)));
+  }
   function aggiornaScena() {
     var s = stanza();
+    emettitori.forEach(clearInterval); emettitori = [];
     // elementi della scena (oggetti appoggiati, etichette con testo traducibile)
     D.elementi.innerHTML = "";
     (s.elementi || []).forEach(function (e) {
@@ -169,8 +183,10 @@ var Motore = (function () {
       if (e.larghezza) d.style.width = e.larghezza + "px";
       if (e.altezza) d.style.height = e.altezza + "px";
       if (e.rotazione) d.style.transform = "rotate(" + e.rotazione + "deg)";
+      if (e.stile) d.style.cssText += ";" + e.stile;
+      if (e.emetti) avviaEmettitore(e);      // per esempio i parametri di un'animazione (--corsa…)
       if (e.testo) { d.innerHTML = T(e.testo, e.param && e.param(api)); d.setAttribute("dir", Lingue.info().dir); }
-      else d.innerHTML = e.svg;
+      else if (e.svg) d.innerHTML = e.svg;
       D.elementi.appendChild(d);
     });
     // punti interattivi
@@ -183,6 +199,7 @@ var Motore = (function () {
       var a = h.sagoma === false ? null : attori[typeof h.sagoma === "string" ? h.sagoma : h.id];
       if (a && !a.def.fisso && !h.sagoma) a = null;
       if (a && a.el.style.display === "none") a = null;
+      if (a && a.def.immagini) a = null;      // personaggio dipinto: vale la forma scritta nel punto
       var f;
       if (a) {
         f = document.createElementNS(NS, "g");
@@ -193,13 +210,14 @@ var Motore = (function () {
       } else {
         f = document.createElementNS(NS, "path");
         f.setAttribute("d", formaDi(h));
-        f.setAttribute("class", "hs");
+        f.setAttribute("class", "hs" + (h.uscita ? " hs-uscita" : ""));
       }
       f.setAttribute("data-id", h.id);
       punti.push({ el: f, livello: h.livello != null ? h.livello : a ? 1e9 : -areaForma(formaDi(h)) });
     });
     punti.sort(function (p, q) { return p.livello - q.livello; });
     punti.forEach(function (p) { D.hotspot.appendChild(p.el); });
+    if (evidenziato) evidenzia(null);
     // attori presenti o no (per esempio Gamberto, dopo che è saltato nel barattolo) e aggiornamenti propri
     Object.keys(attori).forEach(function (id) {
       var a = attori[id];
@@ -236,7 +254,86 @@ var Motore = (function () {
     return (stanza().hotspot || []).filter(function (h) { return h.id === id; })[0] || null;
   }
 
+  /* attore fatto di immagini (personaggi dipinti, scontornati): una per vista, più le pose
+     (prende, usa, lancia, esulta…). I piedi stanno al centro del bordo basso dell'immagine. */
+  function creaAttoreImmagini(def) {
+    var a = { def: def, x: def.x, y: def.y, dir: def.dir || 1, svgs: {}, pose: {} };
+    a.el = el("div", "attore" + (def.classe ? " " + def.classe : ""));
+    a.corpo = el("div", "corpo sprite");
+    if (def.alone) { a.alone = el("div", "alone"); a.corpo.appendChild(a.alone); }
+    function img(src, classe) {
+      var i = el("img", classe);
+      i.src = src; i.alt = ""; i.draggable = false;
+      i.style.height = def.altezza + "px";
+      a.corpo.appendChild(i);
+      return i;
+    }
+    /* gambe vere: l'immagine si divide in busto e due gambe (con clip-path) che fanno i passi.
+       anca = altezza dei fianchi (0 = testa, 1 = piedi); divisione = dove si separano le gambe viste di fronte */
+    var G = def.gambe === false ? null : (def.gambe || {});
+    function vistaConGambe(src, nome) {
+      var anca = Math.round(((G.anca && G.anca[nome]) || (nome === "profilo" ? 0.57 : 0.63)) * 100);
+      var div = Math.round((G.divisione || 0.5) * 100);
+      var v = el("div", "vista vista-" + nome + " con-gambe");
+      v.style.height = def.altezza + "px";
+      function parte(classe, clip, origine) {
+        var i = el("img", "parte " + classe);
+        i.src = src; i.alt = ""; i.draggable = false;
+        i.style.clipPath = clip;
+        if (origine) i.style.transformOrigin = origine;
+        v.appendChild(i);
+        return i;
+      }
+      if (nome === "profilo") {
+        // di profilo le due gambe sono disegnate insieme: si muovono come un'unica falcata (niente gambe doppie)
+        parte("busto", "inset(0 0 " + (99 - anca) + "% 0)");
+        parte("gamba gamba-lato", "inset(" + anca + "% 0 0 0)", "52% " + anca + "%");
+      } else {
+        parte("busto", "inset(0 0 " + (99 - anca) + "% 0)");
+        parte("gamba gamba-sx", "inset(" + anca + "% " + (100 - div) + "% 0 0)", div / 2 + "% " + anca + "%");
+        parte("gamba gamba-dx", "inset(" + anca + "% 0 0 " + div + "%)", (50 + div / 2) + "% " + anca + "%");
+      }
+      a.corpo.appendChild(v);
+      return v;
+    }
+    Object.keys(def.immagini).forEach(function (nome) {
+      // con i disegni della camminata (def.passi[vista] = [immagini…]) la vista è un'immagine che cambia a ogni passo
+      var conPassi = def.passi && def.passi[nome] && def.passi[nome].length;
+      a.svgs[nome] = G && !conPassi ? vistaConGambe(def.immagini[nome], nome) : img(def.immagini[nome], "vista vista-" + nome + (conPassi ? " con-passi" : ""));
+      if (conPassi) def.passi[nome].forEach(function (s) { var pre = new Image(); pre.src = s; });   // precaricate
+    });
+    Object.keys(def.pose || {}).forEach(function (nome) {
+      var p = def.pose[nome];
+      a.pose[nome] = img(p.src || p, "posa posa-" + nome);
+      if (p.altezza) a.pose[nome].style.height = p.altezza + "px";
+      a.pose[nome].style.display = "none";
+    });
+    a.svg = a.svgs.fronte || a.svgs[Object.keys(a.svgs)[0]];
+    impostaVista(a, "fronte");
+    a.el.appendChild(a.corpo);
+    D.attori.appendChild(a.el);
+    attori[def.id] = a;
+    posiziona(a);
+    return a;
+  }
+
+  /* una posa per un momento (per esempio "lancia"), poi si torna alla vista di prima */
+  function posa(id, nome, ms) {
+    var a = typeof id === "string" ? attori[id] : id;
+    if (!a) return Promise.resolve();
+    var p = a.pose && a.pose[nome];
+    if (!p) {
+      // senza l'immagine della posa: un piccolo movimento di tutto il corpo
+      a.corpo.classList.add("mossa-" + nome);
+      return aspetta(ms || 500).then(function () { a.corpo.classList.remove("mossa-" + nome); });
+    }
+    Object.keys(a.svgs).forEach(function (k) { a.svgs[k].style.display = "none"; });
+    Object.keys(a.pose).forEach(function (k) { a.pose[k].style.display = k === nome ? "" : "none"; });
+    return aspetta(ms || 500).then(function () { p.style.display = "none"; impostaVista(a, a.vista); });
+  }
+
   function creaAttore(def) {
+    if (def.immagini) return creaAttoreImmagini(def);
     var a = { def: def, x: def.x, y: def.y, dir: def.dir || 1 };
     a.el = el("div", "attore");
     a.corpo = el("div", "corpo");
@@ -276,14 +373,16 @@ var Motore = (function () {
   function impostaVista(a, nome) {
     if (!a.svgs[nome]) nome = a.svgs.fronte ? "fronte" : Object.keys(a.svgs)[0];
     Object.keys(a.svgs).forEach(function (k) { a.svgs[k].style.display = k === nome ? "" : "none"; });
+    if (a.def.passi) Object.keys(a.def.passi).forEach(function (k) { if (a.svgs[k]) a.svgs[k].setAttribute("src", a.def.immagini[k]); });
+    if (a.pose) Object.keys(a.pose).forEach(function (k) { a.pose[k].style.display = "none"; });
     a.vista = nome;
   }
 
   function scalaProfondita(y) {
     var sc = stanza().scala;
     if (!sc) return 1;
-    var t = Math.max(0, Math.min(1, (y - sc.lontano.y) / (sc.vicino.y - sc.lontano.y)));
-    return sc.lontano.s + (sc.vicino.s - sc.lontano.s) * t;
+    var t = (y - sc.lontano.y) / (sc.vicino.y - sc.lontano.y);
+    return Math.max(0.1, sc.lontano.s + (sc.vicino.s - sc.lontano.s) * t);
   }
 
   function posiziona(a) {
@@ -294,12 +393,14 @@ var Motore = (function () {
   }
 
   /* camminata fino a un punto del pavimento */
-  function cammina(id, x, y) {
+  function cammina(id, x, y, libero) {
     var a = typeof id === "string" ? attori[id] : id;
     if (!a) return Promise.resolve();
     var pav = stanza().pavimento;
-    x = Math.max(pav.xMin, Math.min(pav.xMax, x));
-    y = Math.max(pav.yMin, Math.min(pav.yMax, y));
+    if (!libero) {
+      x = Math.max(pav.xMin, Math.min(pav.xMax, x));
+      y = Math.max(pav.yMin, Math.min(pav.yMax, y));
+    }
     if (a.camminata) a.camminata.ferma();
     return new Promise(function (fine) {
       var x0 = a.x, y0 = a.y, dist = Math.hypot(x - x0, (y - y0) * 1.6);
@@ -309,20 +410,70 @@ var Motore = (function () {
       var durata = dist / ((a.def.velocita || 340) * s) * 1000, t0 = performance.now(), fermo = false;
       if (Math.abs(x - x0) > 3) a.dir = x > x0 ? 1 : -1;
       // la vista dipende dalla direzione: verso il fondo = di schiena, verso di noi = tre quarti, di lato = profilo
-      if (Math.abs(y - y0) * 1.3 > Math.abs(x - x0)) impostaVista(a, y < y0 ? "schiena" : "fronte");
+      // (verso il fondo basta poco: in prospettiva un passo in profondità vale molti pixel di lato)
+      var dx = Math.abs(x - x0), dy = Math.abs(y - y0);
+      if (y < y0 && dy * 2.6 > dx) impostaVista(a, "schiena");
+      else if (y > y0 && dy * 1.8 > dx) impostaVista(a, "fronte");
       else impostaVista(a, "profilo");
       a.corpo.classList.add("cammina");
-      a.camminata = { ferma: function () { fermo = true; a.corpo.classList.remove("cammina"); fine(); } };
+      a.camminata = {
+        ferma: function () { fermo = true; a.corpo.classList.remove("cammina", "corre"); cambiaPasso(a, 0, true); fine(); },
+        // doppio clic: il resto della strada si fa di corsa (tre volte più veloce)
+        corri: function () {
+          var ora = performance.now(), f = Math.min(1, (ora - t0) / durata);
+          x0 = x0 + (x - x0) * f; y0 = y0 + (y - y0) * f;
+          durata = Math.max(60, (1 - f) * durata / 3); t0 = ora;
+          a.corpo.classList.add("corre");
+        }
+      };
+      if (veloce) { veloce = false; a.camminata.corri(); }
       (function passo(t) {
         if (fermo) return;
-        var f = Math.min(1, (t - t0) / durata);
+        var f = Math.max(0, Math.min(1, (t - t0) / durata));
         a.x = x0 + (x - x0) * f; a.y = y0 + (y - y0) * f;
         posiziona(a);
+        cambiaPasso(a, t, f >= 1);
         if (f < 1) requestAnimationFrame(passo);
-        else { a.camminata = null; a.corpo.classList.remove("cammina"); fine(); }
+        else { a.camminata = null; a.corpo.classList.remove("cammina", "corre"); fine(); }
       })(t0);
     });
   }
+  /* attraversare una porta: si cammina fino alla soglia (in fondo alla sagoma del passaggio, o u.soglia),
+     il personaggio rimpicciolisce con la prospettiva e sparisce nel buio della porta */
+  function entraNellaPorta(h) {
+    var p = protagonista();
+    if (!p) return Promise.resolve();
+    var u = h.uscita, soglia = u.soglia;
+    if (!soglia) {
+      var n = (h.forma.match(/-?\d+(\.\d+)?/g) || []).map(Number), xs = [], ys = [];
+      for (var i = 0; i + 1 < n.length; i += 2) { xs.push(n[i]); ys.push(n[i + 1]); }
+      if (!xs.length) return Promise.resolve();
+      var bx = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, by = Math.max.apply(null, ys) - 6;
+      // un passaggio sul bordo del quadro (a destra o a sinistra): si esce di lato
+      if (Math.max.apply(null, xs) > 1560) soglia = [1700, p.y];
+      else if (Math.min.apply(null, xs) < 40) soglia = [-100, p.y];
+      else if (by > 870) soglia = [bx, 1000];
+      else soglia = [bx, by];
+    }
+    if (Math.hypot(soglia[0] - p.x, soglia[1] - p.y) < 6) return Promise.resolve();
+    p.el.style.transition = "opacity .55s ease-in .25s";
+    p.el.style.opacity = "0";
+    return cammina(p, soglia[0], soglia[1], true);     // la stanza nuova ricrea i personaggi (di nuovo visibili)
+  }
+
+  /* camminata a fotogrammi: un disegno per ogni momento del passo (circa 0,8 s per un ciclo intero) */
+  function cambiaPasso(a, t, fermo) {
+    var passi = a.def.passi && a.def.passi[a.vista], v = a.svgs[a.vista];
+    if (!passi || !v) return;
+    // un ciclo (due passi) copre circa 0,76 volte l'altezza: con 340 px/s per 400 px di altezza dura 0,9 s
+    var corsa = a.corpo.classList.contains("corre") ? 0.34 : 1;
+    var src = fermo ? a.def.immagini[a.vista] : passi[Math.floor(t / (900 * corsa / passi.length)) % passi.length];
+    if (v.getAttribute("src") !== src) v.setAttribute("src", src);
+  }
+
+  /* corsa: con il doppio clic la protagonista finisce la strada di corsa; un secondo clic
+     arrivato poco dopo il primo fa correre anche la camminata successiva */
+  var veloce = false, ultimoClic = 0;
 
   function vaiVerso(h) {
     var p = protagonista();
@@ -336,20 +487,33 @@ var Motore = (function () {
   }
 
   /* ---------------- clic sul palco ---------------- */
+  var tocco = false, ultimoToccato = null;      // tablet e telefoni: il primo tocco mostra, il secondo agisce
   function clicPalco(e) {
     if (pannelloCorrente) return;
     if (attesa) { avanza(); return; }
+    var ora = performance.now(), doppio = ora - ultimoClic < 380;
+    ultimoClic = ora;
+    // doppio clic: si corre (anche mentre si va verso un oggetto)
+    var pr = protagonista();
+    if (doppio && pr && pr.camminata) { pr.camminata.corri(); return; }
     if (sceltaCorrente || occupato) return;
     if (e.target.closest(".inventario, .barra-alta, .zaino, .scelte, .ventaglio")) return;
     var h = trovaHotspot(e.target), pt = puntoPalco(e);
     nascondiVentaglio();
+    // con il dito non esiste il "passare sopra": per porte e oggetti in mano il primo tocco
+    // illumina e scrive il nome, il secondo conferma (così non si sbaglia oggetto)
+    if (tocco && h && (h.uscita || selezionato) && ultimoToccato !== h.id) {
+      ultimoToccato = h.id; evidenzia(h, pt); return;
+    }
+    ultimoToccato = null;
+    if (doppio && !h) veloce = true;
     if (h && h.uscita && !selezionato) {
       // porte e passaggi: un tocco e si va (si cammina fino alla porta, poi si cambia stanza)
       var u = h.uscita;
       esegui(function () {
         return vaiVerso(h).then(function () {
           if (u.se && !u.se(api)) return eseguiGestore(u.chiusa || "gen.usa.1", {});
-          return vaiStanza(u.stanza, u.arrivo);
+          return entraNellaPorta(h).then(function () { return vaiStanza(u.stanza, u.arrivo); });
         });
       });
       return;
@@ -380,10 +544,44 @@ var Motore = (function () {
       v.appendChild(b);
     });
     v.style.left = x + "px"; v.style.top = y + "px";
+    D["nome-cursore"].classList.remove("visibile");     // il nome è già scritto nel ventaglio
     v.classList.add("aperto");
     v.ventaglioDi = h;
   }
   function nascondiVentaglio() { D.ventaglio.classList.remove("aperto"); D.ventaglio.ventaglioDi = null; }
+
+  /* l'oggetto sotto il puntatore (o toccato una volta) si illumina e il suo nome compare accanto:
+     così si vede sempre su cosa si sta per agire. Se il punto interattivo ha "elemento" (o
+     "elementi"), si illumina il disegno vero e proprio; altrimenti il suo contorno. */
+  var evidenziato = null;
+  function evidenzia(h, pt) {
+    if (evidenziato) {
+      D.hotspot.querySelectorAll(".hs.su").forEach(function (n) { n.classList.remove("su"); });
+      D.elementi.querySelectorAll(".elemento.su").forEach(function (n) { n.classList.remove("su"); });
+      D.attori.querySelectorAll(".attore.su").forEach(function (n) { n.classList.remove("su"); });
+    }
+    evidenziato = h;
+    mostraRigaAzione(h);
+    var nc = D["nome-cursore"];
+    if (!h) { nc.classList.remove("visibile"); return; }
+    var f = D.hotspot.querySelector('.hs[data-id="' + h.id + '"]');
+    var ids = h.elementi || (h.elemento ? [h.elemento] : []);
+    ids.forEach(function (id) { var n = D.elementi.querySelector('[data-id="' + id + '"]'); if (n) n.classList.add("su"); });
+    // il personaggio stesso si illumina (anche quando si clicca sulla sua sagoma)
+    var at = h.attore || (typeof h.sagoma === "string" ? h.sagoma : h.id);
+    if (attori[at]) attori[at].el.classList.add("su");
+    if (f) f.classList.add("su");
+    nc.innerHTML = selezionato ? T("ui.usaCon", { ogg: nomeOggetto(selezionato), cosa: Lingue.semplice(h.nome) }) : T(h.nome);
+    nc.classList.toggle("uscita", !!h.uscita);
+    nc.classList.add("visibile");
+    if (pt) posizionaNome(pt);
+  }
+  function posizionaNome(pt) {
+    var nc = D["nome-cursore"], w = nc.offsetWidth || 200;
+    var x = Math.max(8, Math.min(LARGO - w - 8, pt.x - w / 2)), y = pt.y - 70;
+    if (y < 70) y = pt.y + 50;
+    nc.style.transform = "translate(" + x + "px," + y + "px)";
+  }
 
   function mostraRigaAzione(h) {
     var r = D["riga-azione"];
@@ -416,7 +614,7 @@ var Motore = (function () {
   /* esegue una sequenza (scenetta, dialogo) bloccando i comandi; poi salva */
   function esegui(fn) {
     if (occupato) return Promise.resolve();
-    occupato = true; D.ui.classList.add("occupato"); nascondiVentaglio();
+    occupato = true; D.ui.classList.add("occupato"); nascondiVentaglio(); evidenzia(null);
     return Promise.resolve()
       .then(function () { return fn(api); })
       .catch(function (err) { if (window.console) console.error(err); })
@@ -473,7 +671,29 @@ var Motore = (function () {
   }
 
   /* opzioni: [{ testo: chiave, valore, param }]; il titolo può avere parametri (per esempio una frazione che cambia a ogni partita) */
-  function scegli(opzioni, titolo, param) {
+  /* opz.mescola: le opzioni compaiono in ordine casuale a ogni domanda (la giusta non sta mai
+     sempre nello stesso posto). Se un'opzione vale "giusta", si controlla anche che non sia
+     riconoscibile dalla lunghezza: l'avviso finisce in Motore._avvisi() per il collaudo. */
+  var avvisi = [], ultimaGiusta = -1;
+  function mescola(v) { v = v.slice(); for (var i = v.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = v[i]; v[i] = v[j]; v[j] = t; } return v; }
+  function controllaLunghezze(opzioni, titolo) {
+    var g = opzioni.filter(function (o) { return o.valore === "giusta"; })[0];
+    if (!g || opzioni.length < 3) return;
+    var lung = function (o) { return Lingue.semplice(o.testo, o.param).length; };
+    var altre = opzioni.filter(function (o) { return o !== g; }).map(lung);
+    var maxAltre = Math.max.apply(null, altre), media = altre.reduce(function (s, x) { return s + x; }, 0) / altre.length;
+    if (lung(g) > maxAltre * 1.15 || lung(g) > media * 1.5)
+      avvisi.push("Risposta giusta troppo lunga: " + titolo + " (" + lung(g) + " caratteri contro " + Math.round(media) + " di media)");
+  }
+  function scegli(opzioni, titolo, param, opz) {
+    controllaLunghezze(opzioni, titolo);
+    if (opz && opz.mescola) {
+      // mescolate, e la giusta mai nello stesso posto della domanda precedente (niente serie «sempre la prima»)
+      for (var tent = 0; tent < 12; tent++) {
+        var mix = mescola(opzioni), pg = mix.map(function (o) { return o.valore; }).indexOf("giusta");
+        if (pg < 0 || pg !== ultimaGiusta || tent === 11) { opzioni = mix; if (pg >= 0) ultimaGiusta = pg; break; }
+      }
+    }
     return new Promise(function (fine) {
       sceltaCorrente = { opzioni: opzioni, titolo: titolo, param: param, fine: function (v) { sceltaCorrente = null; D.scelte.classList.remove("aperte"); fine(v); } };
       disegnaScelte();
@@ -694,14 +914,16 @@ var Motore = (function () {
     disegnaInventario(); mostraRigaAzione(null);
   }
   function muoviCursore(e) {
-    if (!selezionato) return;
     var p = puntoPalco(e);
+    if (evidenziato && !tocco) posizionaNome(p);
+    if (!selezionato) return;
     D.cursore.style.transform = "translate(" + (p.x + 18) + "px," + (p.y + 18) + "px)";
   }
 
   /* ---------------- pannelli ---------------- */
   function apriPannello(costruttore, opz) {
     pannelloCorrente = { costruisci: costruttore, chiudibile: !opz || opz.chiudibile !== false, aiuto: !!(opz && opz.aiuto) };
+    D.pannello.classList.toggle("largo", !!(opz && opz.largo));
     disegnaPannello();
     D.velo.classList.add("aperto"); D.pannello.classList.add("aperto");
   }
@@ -759,7 +981,7 @@ var Motore = (function () {
   function pannelloQuaderno(p) {
     p.appendChild(el("h2", "", T("ui.quaderno")));
     var fig = (stato.figurine || []).filter(function (id) { return cap.figurine && cap.figurine[id]; });
-    if (!stato.quaderno.length && !fig.length) { p.appendChild(el("p", "", T("ui.quadernoVuoto"))); return; }
+    if (!stato.quaderno.length && !fig.length) p.appendChild(el("p", "", T("ui.quadernoVuoto")));
     if (fig.length) {
       p.appendChild(el("h3", "pn-sezione", T("ui.chiEra")));
       var g = el("div", "pn-figurine");
@@ -779,6 +1001,13 @@ var Motore = (function () {
       var l = el("ul", "pn-elenco");
       stato.quaderno.forEach(function (k) { l.appendChild(el("li", "", T(k))); });
       p.appendChild(l);
+    }
+    // foto e suoni da archivi liberi: autore e licenza, come chiedono le licenze
+    if (cap.crediti && cap.crediti.length) {
+      p.appendChild(el("h3", "pn-sezione", T("ui.crediti")));
+      var c = el("ul", "pn-elenco pn-crediti");
+      cap.crediti.forEach(function (k) { c.appendChild(el("li", "", k)); });
+      p.appendChild(c);
     }
   }
 
@@ -992,7 +1221,9 @@ var Motore = (function () {
     vista: function (nome, chi) { var a = attori[chi || cap.protagonista]; if (a) impostaVista(a, nome); },
     aspetta: aspetta,
     ha: function (id) { return stato.inventario.indexOf(id) >= 0; },
-    prendi: function (id) {
+    /* da: [x, y] facoltativo, il punto della scena da cui l'oggetto vola nello zaino */
+    prendi: function (id, da) {
+      if (da && cap.oggetti[id]) voloNelloZaino(id, da);
       if (stato.inventario.indexOf(id) < 0) stato.inventario.push(id);
       Suoni.effetto("prendi"); disegnaInventario(); aggiornaScena();
       D.ui.classList.add("zaino-lampeggia"); setTimeout(function () { D.ui.classList.remove("zaino-lampeggia"); }, 1200);
@@ -1056,8 +1287,302 @@ var Motore = (function () {
       if (o.chiudibile === false && o.aiuto !== false) o.aiuto = true;      // le domande hanno sempre il pulsante Aiuto
       apriPannello(function (p) { costruttore(p, function () { chiudiPannello(); fatto(); }); }, o);
     }); },
+    /* ---- animazioni ed effetti (per rendere visibile e "succoso" ogni enigma risolto) ---- */
+    /* una posa del personaggio per un momento: m.posa("esulta", 900) */
+    posa: function (nome, ms, chi) { return posa(attori[chi || cap.protagonista], nome, ms); },
+    /* particelle: "scintille", "stelle", "schizzi", "polvere", "bolle", "foglie" */
+    particelle: particelle,
+    /* enigma risolto: stelle, suono di vittoria e la protagonista che esulta */
+    festa: function (x, y, opz) {
+      opz = opz || {};
+      var p = protagonista();
+      if (x == null && p) { x = p.x; y = p.y - p.def.altezza * scalaProfondita(p.y) * 0.6; }
+      particelle("stelle", x, y, 22);
+      var anello = api.effetto("anello", x, y, 900);
+      Suoni.effetto(opz.suono || "successo");
+      return p && opz.posa !== false ? posa(p, "esulta", 900) : aspetta(700);
+    },
+    /* lancio di un oggetto con l'arco: { icona, a: [x, y], da, arco, durata, giri, grandezza,
+       suono, arrivo (suono), effetto (particelle all'arrivo), resta (l'oggetto resta dove cade) } */
+    lancia: function (o) {
+      var p = protagonista(), s = p ? scalaProfondita(p.y) : 1;
+      var da = o.da || (p ? [p.x + 55 * p.dir * s, p.y - p.def.altezza * s * 0.7] : [800, 450]);
+      if (p && o.a) { p.dir = o.a[0] >= p.x ? 1 : -1; impostaVista(p, "profilo"); posiziona(p); }
+      return (p && o.posa !== false ? posa(p, "carica", 380) : Promise.resolve()).then(function () {
+        if (p && o.posa !== false) posa(p, "lancia", 650);
+        Suoni.effetto(o.suono || "lancio");
+        return vola(o.icona, da, o.a, { arco: o.arco == null ? 220 : o.arco, durata: o.durata || 750, giri: o.giri == null ? 1.5 : o.giri, grandezza: o.grandezza || 64, resta: o.resta });
+      }).then(function () {
+        if (o.arrivo) Suoni.effetto(o.arrivo);
+        if (o.effetto) particelle(o.effetto, o.a[0], o.a[1], 18);
+      });
+    },
+    /* un oggetto che vola da un punto all'altro (senza lancio): per esempio verso un personaggio */
+    vola: function (icona, da, a, opz) { return vola(icona, da, a, opz || {}); },
+    /* scuote un elemento della scena (porta chiusa, animale che si sveglia…) */
+    scuoti: function (id) {
+      var n = D.elementi.querySelector('[data-id="' + id + '"]') || (attori[id] && attori[id].el);
+      if (!n) return aspetta(0);
+      n.classList.remove("scuoti"); void n.offsetWidth; n.classList.add("scuoti");
+      return aspetta(600).then(function () { n.classList.remove("scuoti"); });
+    },
+    /* ---- foto vere (archivi liberi): sempre con autore e licenza ---- */
+    /* mostra una foto grande: { src, credito, titolo, testo }; finisce quando si chiude */
+    foto: function (o) {
+      return new Promise(function (fatto) {
+        apriPannello(function (p) {
+          if (o.titolo) p.appendChild(el("h2", "", T(o.titolo, o.param)));
+          var f = el("figure", "pn-foto");
+          var im = el("img"); im.src = o.src; im.alt = ""; im.draggable = false;
+          f.appendChild(im);
+          f.addEventListener("click", function (e) { zoomFoto(f, e); });
+          if (o.credito) f.appendChild(el("figcaption", "credito", o.credito));
+          p.appendChild(f);
+          if (o.testo) p.appendChild(el("p", "pn-foto-testo", T(o.testo, o.param)));
+          var ok = el("button", "pn-tasto principale", T("ui.chiudi"));
+          ok.addEventListener("click", function () { chiudiPannello(); fatto(); });
+          p.appendChild(ok);
+        }, { chiudibile: false });
+      });
+    },
+    /* scelta tra foto: opzioni [{ src, credito, valore, testo? }]; opz: { mescola, multipla, param }.
+       Con "multipla" si toccano più foto e poi si conferma: restituisce l'elenco dei valori scelti. */
+    scegliFoto: function (opzioni, titolo, opz) {
+      opz = opz || {};
+      if (opz.mescola !== false) opzioni = mescola(opzioni);
+      return new Promise(function (fatto) {
+        var scelti = [];
+        tastierinoCorrente = null;
+        apriPannello(function (p) {
+          p.appendChild(el("h2", "", T(titolo, opz.param)));
+          var g = el("div", "pn-griglia-foto n" + opzioni.length);
+          opzioni.forEach(function (o, i) {
+            var b = el("button", "pn-scelta-foto" + (scelti.indexOf(o.valore) >= 0 ? " scelta" : ""));
+            var im = el("img"); im.src = o.src; im.alt = ""; im.draggable = false;
+            b.appendChild(el("span", "sc-n", String(i + 1)));
+            b.appendChild(im);
+            if (o.testo) b.appendChild(el("span", "pf-testo", T(o.testo, o.param)));
+            if (o.credito) b.appendChild(el("span", "credito", o.credito));
+            b.addEventListener("click", function (e) {
+              e.stopPropagation();
+              if (!opz.multipla) { chiudiPannello(); Suoni.effetto("clic"); fatto(o.valore); return; }
+              var k = scelti.indexOf(o.valore);
+              if (k >= 0) scelti.splice(k, 1); else scelti.push(o.valore);
+              Suoni.effetto("clic"); disegnaPannello();
+            });
+            g.appendChild(b);
+          });
+          p.appendChild(g);
+          if (opz.multipla) {
+            var ok = el("button", "pn-tasto principale", T("ui.conferma"));
+            ok.addEventListener("click", function (e) { e.stopPropagation(); if (!scelti.length) return; chiudiPannello(); fatto(scelti.slice()); });
+            p.appendChild(ok);
+          }
+        }, { chiudibile: false, aiuto: true, largo: true });
+      });
+    },
+    /* trova il dettaglio in una foto: { src, credito, titolo, zone: [{ x, y, r, valore }] } in percentuale
+       dell'immagine. Restituisce il valore della zona toccata, oppure "fuori". */
+    /* trascina e posa: pezzi (immagini o testi) da portare ciascuno al suo posto, con il mouse, il dito
+       o la lavagna (anche toccando prima il pezzo e poi il posto).
+       o = { titolo, testo, area: {l, a} (proporzioni), sfondo (immagine) o sfondoSvg,
+             posti: [{ id, x, y, l, a (in % dell'area), etichetta, accetta: [id pezzi] }],
+             pezzi: [{ id, src | svg | testo, giusto: idPosto }], pezzo: {l, a} (px),
+             chiave (per salvare l'ordine casuale dei pezzi), spiega(pezzo, posto) → chiave del messaggio,
+             errore(pezzo, posto) (per registrare l'errore) }.
+       Finisce quando tutti i pezzi sono al loro posto; restituisce il numero di errori. */
+    trascina: function (o) { return trascina(o); },
+    trovaDettaglio: function (o) {
+      return new Promise(function (fatto) {
+        apriPannello(function (p) {
+          p.appendChild(el("h2", "", T(o.titolo, o.param)));
+          var f = el("figure", "pn-foto dettaglio");
+          var im = el("img"); im.src = o.src; im.alt = ""; im.draggable = false;
+          f.appendChild(im);
+          if (o.credito) f.appendChild(el("figcaption", "credito", o.credito));
+          im.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var r = im.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100;
+            var z = (o.zone || []).filter(function (z) { return Math.hypot((x - z.x) * r.width / r.height, y - z.y) <= z.r; })[0];
+            var segno = el("span", "segno-dettaglio" + (z ? " preso" : ""));
+            segno.style.left = x + "%"; segno.style.top = y + "%";
+            f.appendChild(segno);
+            Suoni.effetto(z ? "prendi" : "clic");
+            setTimeout(function () { chiudiPannello(); fatto(z ? z.valore : "fuori"); }, 550);
+          });
+          p.appendChild(f);
+        }, { chiudibile: false, aiuto: true, largo: true });
+      });
+    },
     get stato() { return stato; }
   };
+
+  /* ---------------- trascina e posa ---------------- */
+  var trascinaCorrente = null;
+  function trascina(o) {
+    var pezzi = o.pezzi.slice(), piazzati = {}, errori = 0, msg = "ui.trascinaGuida", msgParam = null, scelto = null, finito = false;
+    // ordine casuale dei pezzi nel vassoio: mai uguale a quello dei posti, salvato nella partita
+    var ordine = o.chiave && stato.flag[o.chiave];
+    if (!ordine || ordine.length !== pezzi.length) {
+      for (var t = 0; t < 20; t++) {
+        ordine = mescola(pezzi.map(function (p) { return p.id; }));
+        var stesso = ordine.every(function (id, i) { var g = pezzi.filter(function (p) { return p.id === id; })[0].giusto; return o.posti[i] && o.posti[i].id === g; });
+        if (!stesso) break;
+      }
+      if (o.chiave) stato.flag[o.chiave] = ordine;
+    }
+    pezzi.sort(function (a, b) { return ordine.indexOf(a.id) - ordine.indexOf(b.id); });
+    function accetta(posto, pezzo) { return posto.accetta ? posto.accetta.indexOf(pezzo.id) >= 0 : pezzo.giusto === posto.id; }
+    // un posto può essere un «cassetto» con più pezzi (capienza), utile per classificare
+    function occupato_(posto) { return Object.keys(piazzati).filter(function (k) { return piazzati[k] === posto.id; }).length >= (posto.capienza || 1); }
+    return new Promise(function (fatto) {
+      function prova(idPezzo, idPosto) {
+        if (finito) return;
+        var pezzo = pezzi.filter(function (p) { return p.id === idPezzo; })[0], posto = o.posti.filter(function (p) { return p.id === idPosto; })[0];
+        scelto = null;
+        if (!pezzo || !posto || piazzati[pezzo.id] || occupato_(posto)) { disegnaPannello(); return; }
+        if (accetta(posto, pezzo)) {
+          piazzati[pezzo.id] = posto.id; msg = null;
+          Suoni.effetto("prendi");
+          if (Object.keys(piazzati).length === pezzi.length) {
+            finito = true; Suoni.effetto("successo");
+            disegnaPannello();
+            setTimeout(function () { trascinaCorrente = null; chiudiPannello(); fatto(errori); }, 1100);
+            return;
+          }
+        } else {
+          errori++; Suoni.effetto("errore");
+          msg = o.spiega ? o.spiega(pezzo.id, posto.id) : "ui.trascinaNo"; msgParam = null;
+          if (o.errore) o.errore(pezzo.id, posto.id);
+          var sbaglio = posto.id;
+          disegnaPannello();
+          var n = D.pannello.querySelector('.tr-posto[data-id="' + sbaglio + '"]');
+          if (n) { n.classList.add("sbagliato"); setTimeout(function () { n.classList.remove("sbagliato"); }, 600); }
+          return;
+        }
+        disegnaPannello();
+      }
+      trascinaCorrente = { pezzi: pezzi, posti: o.posti, prova: prova, accetta: accetta, piazzati: piazzati };
+      function creaPezzo(p) {
+        var d = el("div", "tr-pezzo" + (p.testo ? " testo" : "") + (scelto === p.id ? " scelto" : ""));
+        d.setAttribute("data-id", p.id);
+        if (o.pezzo) { d.style.width = o.pezzo.l + "px"; d.style.height = o.pezzo.a + "px"; }
+        if (p.src) { var im = el("img"); im.src = p.src; im.alt = ""; im.draggable = false; d.appendChild(im); }
+        else if (p.svg) d.innerHTML = p.svg;
+        else d.innerHTML = T(p.testo);
+        return d;
+      }
+      apriPannello(function (pn) {
+        pn.appendChild(el("h2", "", T(o.titolo, o.param)));
+        if (o.testo) pn.appendChild(el("p", "tr-testo", T(o.testo, o.param)));
+        var area = el("div", "tr-area");
+        var al = o.area ? o.area.l : 16, aa = o.area ? o.area.a : 7;
+        area.style.aspectRatio = al + " / " + aa;
+        // l'area tiene le proporzioni del disegno: così i posti cadono sempre nel punto giusto
+        area.style.width = "min(100%, " + Math.round(400 * al / aa) + "px)";
+        if (o.sfondo) { var sf = el("img", "tr-sfondo"); sf.src = o.sfondo; sf.alt = ""; sf.draggable = false; area.appendChild(sf); }
+        if (o.sfondoSvg) { var ss = el("div", "tr-sfondo"); ss.innerHTML = o.sfondoSvg; area.appendChild(ss); }
+        o.posti.forEach(function (po) {
+          var d = el("div", "tr-posto");
+          d.setAttribute("data-id", po.id);
+          d.style.left = po.x + "%"; d.style.top = po.y + "%"; d.style.width = po.l + "%"; d.style.height = po.a + "%";
+          if (po.etichetta) d.appendChild(el("span", "tr-etichetta", T(po.etichetta)));
+          var cassetto = po.capienza > 1 || po.cassetto;
+          if (cassetto) d.classList.add("cassetto");
+          var dentro = Object.keys(piazzati).filter(function (k) { return piazzati[k] === po.id; });
+          if (dentro.length && !cassetto) d.classList.add("pieno");
+          dentro.forEach(function (id) { var pz = creaPezzo(pezzi.filter(function (p) { return p.id === id; })[0]); pz.classList.add("posato"); pz.style.width = ""; pz.style.height = ""; d.appendChild(pz); });
+          d.addEventListener("click", function (e) { e.stopPropagation(); if (scelto) prova(scelto, po.id); });
+          area.appendChild(d);
+        });
+        pn.appendChild(area);
+        var vas = el("div", "tr-vassoio");
+        pezzi.forEach(function (p) { if (!piazzati[p.id]) { var d = creaPezzo(p); attivaTrascina(d, p.id, prova); vas.appendChild(d); } });
+        pn.appendChild(vas);
+        pn.appendChild(el("p", "tr-msg" + (msg && msg !== "ui.trascinaGuida" ? " no" : ""), msg ? T(msg, msgParam) : "&nbsp;"));
+      }, { chiudibile: false, aiuto: true, largo: true });
+      function attivaTrascina(d, id, prova) {
+        var x0, y0, mosso = false, attivo = false, sc = 1;
+        d.addEventListener("pointerdown", function (e) {
+          e.preventDefault(); e.stopPropagation();
+          attivo = true; mosso = false; x0 = e.clientX; y0 = e.clientY;
+          sc = d.getBoundingClientRect().width / d.offsetWidth || 1;
+          try { d.setPointerCapture(e.pointerId); } catch (er) {}
+          d.classList.add("in-mano");
+        });
+        d.addEventListener("pointermove", function (e) {
+          if (!attivo) return;
+          var dx = e.clientX - x0, dy = e.clientY - y0;
+          if (Math.abs(dx) + Math.abs(dy) > 6) mosso = true;
+          d.style.transform = "translate(" + dx / sc + "px," + dy / sc + "px) scale(1.08)";
+        });
+        function fine(e) {
+          if (!attivo) return;
+          attivo = false; d.classList.remove("in-mano");
+          if (!mosso) { scelto = scelto === id ? null : id; disegnaPannello(); return; }
+          d.style.visibility = "hidden";
+          var sotto = document.elementFromPoint(e.clientX, e.clientY), posto = sotto && sotto.closest(".tr-posto");
+          d.style.visibility = ""; d.style.transform = "";
+          if (posto) prova(id, posto.getAttribute("data-id"));
+        }
+        d.addEventListener("pointerup", fine);
+        d.addEventListener("pointercancel", function () { attivo = false; d.style.transform = ""; d.classList.remove("in-mano"); });
+        d.addEventListener("click", function (e) { e.stopPropagation(); });
+      }
+    });
+  }
+
+  /* ---------------- animazioni comuni ---------------- */
+  function particelle(tipo, x, y, n) {
+    var e = api.effetto("particelle " + tipo, x, y, 1600);
+    n = n || 16;
+    for (var i = 0; i < n; i++) {
+      var s = document.createElement("i"), ang = i / n * Math.PI * 2 + Math.random() * 0.4, r = 60 + Math.random() * 70;
+      var dy = Math.sin(ang) * r * 0.75;
+      if (tipo === "schizzi") dy = -Math.abs(dy) - 40;          // gli schizzi salgono e poi ricadono
+      if (tipo === "foglie" || tipo === "polvere") dy = Math.abs(dy) * 0.5 + 20;
+      // vita della scena: bolle che salgono dritte, gocce che cadono, pulviscolo che fluttua
+      if (tipo === "risalita") { s.style.setProperty("--dx", (Math.random() - 0.5) * 30 + "px"); dy = -(90 + Math.random() * 160); }
+      if (tipo === "gocce") { s.style.setProperty("--dx", (Math.random() - 0.5) * 60 + "px"); dy = 30 + Math.random() * 50; }
+      if (tipo === "pulviscolo") { s.style.setProperty("--dx", (Math.random() - 0.5) * 120 + "px"); dy = (Math.random() - 0.5) * 80; }
+      s.style.setProperty("--dx", Math.cos(ang) * r + "px");
+      s.style.setProperty("--dy", dy + "px");
+      s.style.setProperty("--r", Math.round(Math.random() * 360) + "deg");
+      s.style.animationDelay = Math.round(Math.random() * 120) + "ms";
+      e.appendChild(s);
+    }
+    return e;
+  }
+  /* volo con arco (parabola) e rotazione; promessa risolta all'arrivo */
+  function vola(icona, da, a, o) {
+    return new Promise(function (fine) {
+      var n = el("div", "proiettile", icona ? Grafica.icona(icona) : "");
+      var g = o.grandezza || 64;
+      n.style.width = n.style.height = g + "px";
+      D.effetti.appendChild(n);
+      var t0 = performance.now(), durata = o.durata || 700, arco = o.arco == null ? 160 : o.arco, giri = o.giri || 0;
+      (function passo(t) {
+        var f = Math.max(0, Math.min(1, (t - t0) / durata));
+        var x = da[0] + (a[0] - da[0]) * f, y = da[1] + (a[1] - da[1]) * f - arco * 4 * f * (1 - f);
+        var sc = o.scalaFine ? 1 + (o.scalaFine - 1) * f : 1;
+        n.style.transform = "translate(" + (x - g / 2) + "px," + (y - g / 2) + "px) rotate(" + giri * 360 * f + "deg) scale(" + sc + ")";
+        if (f < 1) { requestAnimationFrame(passo); return; }
+        if (!o.resta) n.remove();
+        fine();
+      })(t0);
+    });
+  }
+  /* un oggetto preso vola nello zaino */
+  function voloNelloZaino(id, da) {
+    var z = D.ui.querySelector(".zaino"), r = z.getBoundingClientRect(), rp = D.palco.getBoundingClientRect();
+    var a = [(r.left + r.width / 2 - rp.left) / scala, (r.top + r.height / 2 - rp.top) / scala];
+    return vola(cap.oggetti[id].icona, da, a, { arco: 140, durata: 650, grandezza: 90, scalaFine: 0.5 });
+  }
+  /* clic sulla foto: ingrandisce il punto toccato (un secondo clic torna normale) */
+  function zoomFoto(f, e) {
+    var im = f.querySelector("img"), r = im.getBoundingClientRect();
+    if (f.classList.toggle("zoom")) im.style.transformOrigin = ((e.clientX - r.left) / r.width * 100) + "% " + ((e.clientY - r.top) / r.height * 100) + "%";
+  }
 
   /* ---------------- avvio ---------------- */
   return {
@@ -1113,8 +1638,9 @@ var Motore = (function () {
       }
     },
     /* per le prove automatiche: lo stato attuale e le frasi mancanti */
-    _debug: function () { return { stato: stato, occupato: occupato, attesa: !!attesa, mancanti: Lingue.mancanti(), scelta: sceltaCorrente }; },
+    _debug: function () { return { stato: stato, occupato: occupato, attesa: !!attesa, mancanti: Lingue.mancanti(), scelta: sceltaCorrente, trascina: trascinaCorrente }; },
     _avanza: avanza,
+    _avvisi: function () { return avvisi.slice(); },
     _api: function () { return api; },
     _haStanza: function (n) { return !!(cap && cap.stanze[n]); }
   };

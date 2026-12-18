@@ -13,4 +13,14 @@ Scaricati il 2 novembre 2026 dall'archivio ufficiale di Google Fonts (github.com
 
 ## Suoni
 
-I "borbottii" dei personaggi e gli effetti (prendi, magia, errore, pagina) sono generati dal codice in `motore/audio.js`: non ci sono file audio di terzi.
+I "borbottii" dei personaggi sono generati dal codice in `motore/audio.js`. Dal 18 dicembre 2026 gli effetti comuni sono file in `motore/suoni/`, tutti **CC0** (pubblico dominio, nessun obbligo), scaricati da OpenGameArt.org con il consenso della docente; se un file manca, il motore torna al suono generato.
+
+| File in `motore/suoni/` | Origine | Autore | Licenza |
+|---|---|---|---|
+| successo.ogg (jingles_PIZZA00) | «85 Short music jingles» | Kenney (kenney.nl) | CC0 |
+| prendi, errore, clic, pagina, conferma, vetro, apri (.ogg) | «Interface Sounds» (pluck_001, error_006, click_002, scroll_002, confirmation_002, glass_002, maximize_006) | Kenney | CC0 |
+| lancio.wav (swish-3) | «Swishes Sound Pack» | artisticdude | CC0 |
+| tonfo, magia, porta, stoffa (.wav; wood-small, magic1, door, cloth) | «RPG Sound Pack» | artisticdude | CC0 |
+| schizzo.ogg (splash_03) | «40 CC0 water/splash/slime SFX» | OwlishMedia | CC0 |
+
+I file .wav sono stati convertiti in mono a 22 kHz per pesare meno. Foto e versi di animali dei singoli capitoli sono elencati nel quaderno del capitolo («Crediti delle foto e dei suoni») e nel file `FOTO-E-SUONI.md` della cartella del capitolo.

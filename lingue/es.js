@@ -15,6 +15,8 @@ Lingue.registra("es", {
   "ui.usa": "Tomar / usar",
   "ui.parla": "Hablar",
   "ui.chiudi": "Cerrar",
+  "ui.trascinaNo": "No va ahí. ¡Inténtalo de nuevo!",
+  "ui.trascinaGuida": "Arrastra cada pieza a su lugar (o toca la pieza y luego el lugar).",
   "ui.conferma": "Confirmar",
   "ui.cancella": "Borrar",
   "ui.annulla": "Cancelar",
@@ -38,5 +40,6 @@ Lingue.registra("es", {
   "ui.no": "No, volver al juego",
   "ui.salvato": "✓ Guardado",
   "ui.chiEra": "¿Quién era? Los cromos",
-  "ui.appunti": "Notas y pistas"
+  "ui.appunti": "Notas y pistas",
+  "ui.crediti": "Créditos de fotos y sonidos"
 });

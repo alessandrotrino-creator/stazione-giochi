@@ -16,8 +16,39 @@ var Suoni = (function () {
     return ctx;
   }
 
+  /* suoni registrati da file (effetti e versi di animali da archivi liberi): nome → { src, volume } */
+  var file = {}, inCorso = {};
+  /* effetti comuni a tutti i giochi (pacchetti CC0 di Kenney, artisticdude e OwlishMedia su OpenGameArt: vedi CREDITI.md);
+     se un file non si carica, resta il suono generato dal codice */
+  ["successo", "prendi", "errore", "clic", "pagina", "conferma", "schizzo", "vetro", "apri"].forEach(function (k) { file[k] = { src: "motore/suoni/" + k + ".ogg", volume: 0.6 }; });
+  ["lancio", "tonfo", "magia", "porta", "stoffa"].forEach(function (k) { file[k] = { src: "motore/suoni/" + k + ".wav", volume: 0.7 }; });
+  file.clic.volume = 0.35;
+  function suonaFile(nome, riserva) {
+    var f = file[nome];
+    if (!f || f.rotto) return false;
+    try {
+      var a = new Audio(f.src);
+      a.volume = f.volume == null ? 0.7 : f.volume;
+      // file mancante o non leggibile: da qui in poi si usa il suono generato dal codice
+      a.addEventListener("error", function () { f.rotto = true; if (riserva) riserva(); });
+      var p = a.play();
+      if (p && p.catch) p.catch(function () {});
+      inCorso[nome] = a;
+      return true;
+    } catch (e) { return false; }
+  }
+
   return {
-    muto: function (v) { if (v != null) muto = !!v; return muto; },
+    muto: function (v) {
+      if (v != null) muto = !!v;
+      if (muto) Object.keys(inCorso).forEach(function (k) { try { inCorso[k].pause(); } catch (e) {} });
+      return muto;
+    },
+    /* Suoni.registra({ successo: "giochi/…/suoni/successo.ogg", rana: { src: "…", volume: .5 } }) */
+    registra: function (elenco) {
+      Object.keys(elenco).forEach(function (k) { var v = elenco[k]; file[k] = typeof v === "string" ? { src: v } : v; });
+    },
+    ferma: function (nome) { var a = inCorso[nome]; if (a) try { a.pause(); } catch (e) {} },
 
     /* borbottio lungo quanto la frase (con un massimo, per non stancare) */
     borbotta: function (voce, testo) {
@@ -71,6 +102,8 @@ var Suoni = (function () {
     /* piccoli effetti: "prendi", "magia", "errore" */
     effetto: function (nome) {
       if (muto) return;
+      var self = this;
+      if (suonaFile(nome, function () { self.effetto(nome); })) return;
       var c = contesto(); if (!c) return;
       var note = { prendi: [660, 880], magia: [523, 659, 784, 1046], errore: [220, 180], pagina: [440], clic: [990] }[nome] || [440];
       note.forEach(function (f, i) {

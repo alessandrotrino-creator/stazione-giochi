@@ -16,6 +16,8 @@ Lingue.registra("ar", {
   "ui.usa": "خذ / استعمل",
   "ui.parla": "تكلّم",
   "ui.chiudi": "إغلاق",
+  "ui.trascinaNo": "ليس مكانها. حاول مرة أخرى!",
+  "ui.trascinaGuida": "اسحب كل قطعة إلى مكانها (أو المس القطعة ثم المكان).",
   "ui.conferma": "تأكيد",
   "ui.cancella": "حذف",
   "ui.annulla": "إلغاء",
@@ -39,5 +41,6 @@ Lingue.registra("ar", {
   "ui.no": "لا، عُد إلى اللعبة",
   "ui.salvato": "✓ تم الحفظ",
   "ui.chiEra": "من كان؟ بطاقات الشخصيات",
-  "ui.appunti": "ملاحظات وأدلّة"
+  "ui.appunti": "ملاحظات وأدلّة",
+  "ui.crediti": "مصادر الصور والأصوات"
 });

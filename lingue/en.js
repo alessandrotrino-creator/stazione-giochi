@@ -15,6 +15,8 @@ Lingue.registra("en", {
   "ui.usa": "Take / use",
   "ui.parla": "Talk",
   "ui.chiudi": "Close",
+  "ui.trascinaNo": "It doesn't go there. Try again!",
+  "ui.trascinaGuida": "Drag each piece to its place (or tap the piece, then the place).",
   "ui.conferma": "Confirm",
   "ui.cancella": "Delete",
   "ui.annulla": "Cancel",
@@ -38,5 +40,6 @@ Lingue.registra("en", {
   "ui.no": "No, back to the game",
   "ui.salvato": "✓ Saved",
   "ui.chiEra": "Who was it? Collector cards",
-  "ui.appunti": "Notes and clues"
+  "ui.appunti": "Notes and clues",
+  "ui.crediti": "Photo and sound credits"
 });

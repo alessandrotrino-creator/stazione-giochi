@@ -473,6 +473,106 @@ html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparen
 }
 .aiuto-nuvola b { color: #8a5a10; }
 
+/* ==============================================================   NOVITÀ dicembre 2026: personaggi dipinti, clic chiari, animazioni, foto vere
+   ===================================================================== */
+/* personaggi fatti di immagini: i piedi al centro del bordo basso */
+.attore .corpo.sprite > img { position: absolute; left: 0; bottom: 0; width: auto; transform: translateX(-50%); transform-origin: 50% 100%; pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .35)); }
+/* personaggio con le gambe: busto e due gambe sovrapposti (la stessa immagine, ritagliata) */
+.attore .corpo.sprite > .vista.con-gambe { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); transform-origin: 50% 100%; pointer-events: none; }
+.attore .corpo.sprite > .vista.con-gambe img.parte { display: block; height: 100%; width: auto; pointer-events: none; filter: drop-shadow(0 5px 5px rgba(0, 0, 0, .3)); }
+.attore .corpo.sprite > .vista.con-gambe img.parte + img.parte { position: absolute; left: 0; top: 0; }
+.attore .vista-profilo img.gamba-dietro { filter: brightness(.72) drop-shadow(0 5px 5px rgba(0, 0, 0, .3)); }
+.attore .corpo.sprite { --ciclo: .78s; }
+.attore .corpo.sprite.cammina > .vista.con-gambe { animation: molleggio calc(var(--ciclo) / 2) ease-in-out infinite; }
+.attore .corpo.sprite.cammina .vista-profilo img.gamba-lato { animation: falcata var(--ciclo) ease-in-out infinite; }
+.attore .corpo.sprite.cammina .con-gambe img.gamba-sx { animation: alza-gamba var(--ciclo) ease-in-out infinite; }
+.attore .corpo.sprite.cammina .con-gambe img.gamba-dx { animation: alza-gamba var(--ciclo) ease-in-out infinite; animation-delay: calc(var(--ciclo) * -0.5); }
+.attore .corpo.sprite.cammina .vista-fronte.con-gambe img.busto, .attore .corpo.sprite.cammina .vista-schiena.con-gambe img.busto { animation: ancheggia var(--ciclo) ease-in-out infinite; transform-origin: 50% 62%; }
+.attore .corpo.sprite.corre { --ciclo: .42s; }
+@keyframes molleggio { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-1.6%); } }
+@keyframes falcata { 0%, 100% { transform: skewX(9deg) scaleY(.985); } 25%, 75% { transform: skewX(0) scaleY(1); } 50% { transform: skewX(-9deg) scaleY(.985); } }
+@keyframes alza-gamba { 0%, 55%, 100% { transform: translateY(0) scaleY(1); } 25% { transform: translateY(-1.5%) scaleY(.93); } }
+@keyframes ancheggia { 0%, 100% { transform: rotate(-1.3deg); } 50% { transform: rotate(1.3deg); } }
+.attore .corpo.sprite::after { content: ""; position: absolute; left: -70px; top: -14px; width: 140px; height: 28px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0)); z-index: -1; }
+.attore .corpo.sprite.cammina > img { animation: dondola .5s ease-in-out infinite; }
+.attore .corpo.sprite.corre > img { animation-duration: .28s; }
+@keyframes dondola { 0%, 100% { transform: translateX(-50%) translateY(0) rotate(-1.6deg); } 50% { transform: translateX(-50%) translateY(-9px) rotate(1.6deg); } }
+.attore .corpo.sprite.parla > .vista { animation: parla-img .45s ease-in-out infinite; }
+@keyframes parla-img { 50% { transform: translateX(-50%) scaleY(1.012) translateY(-2px); } }
+.attore .corpo.corre svg { animation-duration: .3s; }
+/* mosse senza immagine della posa */
+.attore .corpo.mossa-esulta > img, .attore .corpo.mossa-esulta > .vista, .attore .corpo.mossa-esulta svg { animation: salto .45s ease-out 2; }
+@keyframes salto { 50% { transform: translateX(-50%) translateY(-34px); } }
+.attore .corpo.sprite.mossa-esulta svg { animation: none; }
+.attore .corpo.mossa-prende > img, .attore .corpo.mossa-prende > .vista { animation: china .5s ease-in-out; }
+@keyframes china { 50% { transform: translateX(-50%) scaleY(.9) rotate(4deg); } }
+
+/* clic chiari: oggetto illuminato e nome accanto al puntatore */
+.l-hotspot .hs.su { fill: rgba(255, 220, 140, .10); stroke: rgba(255, 211, 107, .9); stroke-width: 3; stroke-dasharray: 10 6; }
+.l-hotspot .hs.hs-uscita.su { stroke: #7fe3a0; fill: rgba(127, 227, 160, .10); }
+.palco.contorni-nascosti .l-hotspot .hs.su { stroke: none; }
+.elemento.su { filter: drop-shadow(0 0 6px #ffd36b) drop-shadow(0 0 16px rgba(255, 211, 107, .7)) brightness(1.12); }
+.attore.su .corpo img, .attore.su .corpo svg { filter: drop-shadow(0 0 6px #ffd36b) drop-shadow(0 0 14px rgba(255, 211, 107, .6)); }
+.ui .nome-cursore {
+  position: absolute; left: 0; top: 0; padding: 6px 14px; border-radius: 10px; pointer-events: none;
+  background: rgba(20, 13, 31, .88); border: 2px solid var(--oro); color: var(--carta);
+  font-weight: 800; font-size: calc(22px * var(--t)); white-space: nowrap; opacity: 0; transition: opacity .12s;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .5);
+}
+.ui .nome-cursore.visibile { opacity: 1; }
+.ui .nome-cursore.uscita { border-color: #7fe3a0; }
+.ui .nome-cursore.uscita::before { content: "➜ "; color: #7fe3a0; }
+.ui.occupato .nome-cursore { opacity: 0; }
+
+/* immagini al posto delle icone vettoriali */
+img.img-icona { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); }
+.elemento img.img-ogg { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* lanci, voli e particelle */
+.proiettile { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 5; will-change: transform; filter: drop-shadow(0 8px 6px rgba(0, 0, 0, .4)); }
+.proiettile svg, .proiettile img { width: 100%; height: 100%; display: block; }
+.effetto.particelle { width: 0; height: 0; }
+.effetto.particelle i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; animation: particella 1.1s ease-out forwards; }
+@keyframes particella { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(.2); opacity: 0; } }
+.effetto.particelle.scintille i { background: #fff3b0; box-shadow: 0 0 12px #ffd36b; }
+.effetto.particelle.stelle i { width: 22px; height: 22px; left: -11px; top: -11px; border-radius: 0; background: #ffe27a;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); filter: drop-shadow(0 0 6px #ffb800); }
+.effetto.particelle.schizzi i { width: 10px; height: 14px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: rgba(160, 220, 255, .9); animation: schizzo 1s cubic-bezier(.2, .6, .5, 1) forwards; }
+@keyframes schizzo { 60% { opacity: 1; } to { transform: translate(var(--dx), calc(var(--dy) * -0.2 + 90px)) scale(.4); opacity: 0; } }
+.effetto.particelle.polvere i { width: 26px; height: 26px; background: radial-gradient(closest-side, rgba(210, 190, 160, .7), rgba(210, 190, 160, 0)); animation-duration: 1.4s; }
+.effetto.particelle.bolle i { width: 16px; height: 16px; border: 2px solid rgba(200, 240, 255, .9); background: rgba(200, 240, 255, .15); }
+.effetto.particelle.foglie i { width: 16px; height: 9px; border-radius: 0 100% 0 100%; background: #7fbf5a; animation-duration: 1.5s; }
+.effetto.anello { width: 0; height: 0; }
+.effetto.anello::before { content: ""; position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 50%; border: 5px solid #ffd36b; animation: anello .8s ease-out forwards; }
+@keyframes anello { to { transform: scale(14); opacity: 0; border-width: 1px; } }
+.scuoti { animation: scuoti .5s ease-in-out; }
+@keyframes scuoti { 20%, 60% { translate: -8px 0; } 40%, 80% { translate: 8px 0; } }
+
+/* foto vere nei pannelli */
+.pannello.largo { width: min(1380px, 94%); max-width: 1380px; }
+.pn-foto { position: relative; margin: 8px auto; max-width: 1100px; overflow: hidden; border-radius: 10px; border: 3px solid var(--carta); background: #000; cursor: zoom-in; }
+.pn-foto img { display: block; width: 100%; max-height: 560px; object-fit: contain; transition: transform .35s; }
+.pn-foto.zoom { cursor: zoom-out; }
+.pn-foto.zoom img { transform: scale(2.3); }
+.pn-foto.dettaglio { cursor: crosshair; }
+.pn-foto-testo { text-align: center; }
+.credito { display: block; font-size: 13px; line-height: 1.2; color: #cfc8e6; opacity: .9; padding: 3px 8px; background: rgba(0, 0, 0, .55); }
+.pn-foto .credito { position: absolute; left: 0; right: 0; bottom: 0; }
+.pn-griglia-foto { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 10px 0; }
+.pn-griglia-foto.n2 { grid-template-columns: repeat(2, 1fr); }
+.pn-griglia-foto.n3 { grid-template-columns: repeat(3, 1fr); }
+.pn-griglia-foto.n5, .pn-griglia-foto.n6 { grid-template-columns: repeat(3, 1fr); }
+.pn-scelta-foto { position: relative; padding: 0; border: 4px solid rgba(255, 248, 230, .4); border-radius: 12px; overflow: hidden; background: #000; cursor: pointer; color: var(--carta); font: inherit; transition: transform .15s, border-color .15s; }
+.pn-scelta-foto:hover { transform: translateY(-4px); border-color: var(--oro); }
+.pn-scelta-foto.scelta { border-color: #7fe3a0; box-shadow: 0 0 0 4px rgba(127, 227, 160, .5); }
+.pn-scelta-foto.scelta::after { content: "✓"; position: absolute; right: 10px; top: 6px; font-size: 40px; font-weight: 900; color: #7fe3a0; text-shadow: 0 2px 6px #000; }
+.pn-scelta-foto img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.pn-scelta-foto .sc-n { position: absolute; left: 8px; top: 8px; z-index: 1; }
+.pn-scelta-foto .pf-testo { display: block; padding: 6px 8px; font-weight: 700; font-size: calc(20px * var(--t)); }
+.segno-dettaglio { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; border: 5px solid #ff8a7a; animation: compare .3s ease-out; pointer-events: none; }
+.segno-dettaglio.preso { border-color: #7fe3a0; box-shadow: 0 0 20px #7fe3a0; }
+.pn-crediti li { font-size: 15px; }
+=======
 /* calcolatrice accanto al tastierino */
 .tn-con-calc { display: flex; gap: 28px; align-items: flex-start; justify-content: center; }
 .tn-con-calc .tn-box { flex: 0 0 470px; }
@@ -491,3 +591,108 @@ html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparen
 .calc-tasto.canc { background: #ff8a7a; }
 .calc-tasto.fn { background: #c8f0b0; }
 .calc-tasto.uguale { grid-column: span 2; background: var(--oro); }
+
+/* elementi con uno stato visivo (capitoli dal 2 di Scienze) */
+.elemento.secca img, .elemento.secca svg { filter: saturate(.25) brightness(.8); }
+.elemento.pulsa { animation: elemento-pulsa 2.2s ease-in-out infinite; }
+@keyframes elemento-pulsa { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* oggetti integrati nella scena: la luce della stanza (--tinta), un bordo morbido e l'ombra di appoggio */
+.l-elementi .elemento img { filter: var(--tinta, brightness(1)) drop-shadow(0 0 1px rgba(0, 0, 0, .55)); }
+.elemento.appoggiato { isolation: isolate; }
+.elemento.appoggiato::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: -7%; height: 18%; border-radius: 50%; z-index: -1;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0)); pointer-events: none; }
+/* personaggi dipinti: un filo meno brillanti, come gli sfondi */
+.attore .corpo.sprite img { -webkit-filter: none; }
+.attore .corpo.sprite > .vista.con-gambe img.parte, .attore .corpo.sprite > img { filter: brightness(.95) saturate(.92) drop-shadow(0 5px 5px rgba(0, 0, 0, .3)); }
+.attore .vista-profilo img.gamba-dietro { filter: brightness(.68) saturate(.9) drop-shadow(0 5px 5px rgba(0, 0, 0, .3)); }
+/* un animale che nuota avanti e indietro (per esempio lo squalo nella vasca) */
+.elemento.nuota { animation: nuota-va 16s ease-in-out infinite; }
+.elemento.nuota img { animation: nuota-coda 1.1s ease-in-out infinite; transform-origin: 30% 50%; }
+@keyframes nuota-va {
+  0% { transform: translate(var(--corsa, 300px), 0) scaleX(1); } 44% { transform: translate(0, var(--sali, 40px)) scaleX(1) rotate(-3deg); }
+  50% { transform: translate(0, var(--sali, 40px)) scaleX(-1); } 94% { transform: translate(var(--corsa, 300px), 0) scaleX(-1) rotate(-3deg); } 100% { transform: translate(var(--corsa, 300px), 0) scaleX(1); } }
+.elemento.nuota.sottacqua img { filter: var(--tinta, brightness(1)) brightness(.82) saturate(.65) contrast(.9); opacity: .92; }
+@keyframes nuota-coda { 0%, 100% { transform: skewY(-2.5deg) scaleX(1); } 50% { transform: skewY(2.5deg) scaleX(.97); } }
+
+/* ---- vita della scena: animali e oggetti che si muovono da soli ---- */
+.effetto.particelle.risalita i { width: 9px; height: 9px; left: -4px; top: -4px; border: 1.5px solid rgba(210, 245, 255, .85); background: rgba(210, 245, 255, .12); animation: particella 2.6s ease-in forwards; }
+.effetto.particelle.gocce i { width: 6px; height: 9px; left: -3px; top: -4px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: rgba(190, 230, 255, .85); animation: schizzo .9s cubic-bezier(.3, 0, .7, 1) forwards; }
+.effetto.particelle.pulviscolo i { width: 5px; height: 5px; left: -2px; top: -2px; background: rgba(255, 240, 200, .7); box-shadow: 0 0 6px rgba(255, 230, 170, .8); animation: particella 4s ease-in-out forwards; }
+/* respira: un animale fermo che respira (la gola o il fianco che si gonfia appena) */
+.elemento.respira img { animation: respira 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes respira { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.035, 1.05); } }
+/* appeso: dondola piano (un pipistrello, una rete, una lanterna) */
+.elemento.appeso { transform-origin: 50% 0; animation: appeso 4.5s ease-in-out infinite; }
+@keyframes appeso { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+/* sbatte: ogni tanto apre le ali o si scrolla */
+.elemento.sbatte img { animation: sbatte 7s ease-in-out infinite; transform-origin: 50% 20%; }
+@keyframes sbatte { 0%, 86%, 100% { transform: scaleX(1); } 88%, 92% { transform: scaleX(1.35) scaleY(.96); } 90%, 94% { transform: scaleX(.95); } }
+/* guizza: un piccolo scatto improvviso ogni tanto (la coda della lucertola, un pesciolino) */
+.elemento.guizza img { animation: guizza 5.5s ease-in-out infinite; transform-origin: 30% 70%; }
+@keyframes guizza { 0%, 80%, 100% { transform: rotate(0) translateX(0); } 83% { transform: rotate(-5deg) translateX(-3px); } 87% { transform: rotate(4deg) translateX(2px); } 91% { transform: rotate(0); } }
+/* lampeggia: occhi che sbattono le palpebre, una luce che vibra */
+.elemento.batte-occhi { animation: batte-occhi 4s steps(1) infinite; }
+@keyframes batte-occhi { 0%, 92%, 100% { opacity: 1; } 93%, 96% { opacity: 0; } }
+.elemento.fiamma { animation: fiamma 1.6s ease-in-out infinite; }
+@keyframes fiamma { 0%, 100% { opacity: .85; transform: scale(1); } 30% { opacity: 1; transform: scale(1.06); } 60% { opacity: .75; transform: scale(.97); } }
+/* onda: un cerchio sull'acqua che si allarga e svanisce */
+.elemento.onda { border: 2px solid rgba(220, 245, 255, .55); border-radius: 50%; animation: onda 3.2s ease-out infinite; }
+@keyframes onda { 0% { transform: scale(.2); opacity: .9; } 100% { transform: scale(1.4); opacity: 0; } }
+/* sorvola: un uccello che attraversa la cupola ogni tanto */
+.elemento.sorvola { animation: sorvola 22s linear infinite; }
+.elemento.sorvola svg { animation: ali 0.5s ease-in-out infinite; transform-origin: 50% 50%; }
+@keyframes sorvola { 0% { transform: translate(0, 0); opacity: 0; } 3% { opacity: .85; } 40% { transform: translate(1100px, 60px); opacity: .85; } 43%, 100% { transform: translate(1150px, 60px); opacity: 0; } }
+@keyframes ali { 50% { transform: scaleY(.35); } }
+/* camminata a fotogrammi: niente dondolio finto, solo un leggero molleggio */
+.attore .corpo.sprite.cammina > img.con-passi { animation: molleggio calc(var(--ciclo) / 2) ease-in-out infinite; }
+
+/* ---- trascina e posa ---- */
+.tr-testo { margin: 0 0 8px; }
+.tr-area { position: relative; width: 100%; margin: 6px auto 10px; border-radius: 14px; background: #1d1a26; overflow: hidden; }
+.tr-sfondo, .tr-sfondo svg, img.tr-sfondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.tr-posto { position: absolute; border: 3px dashed rgba(255, 211, 107, .75); border-radius: 12px; background: rgba(255, 211, 107, .08); display: flex; align-items: center; justify-content: center; transition: background .2s; }
+.tr-posto:hover { background: rgba(255, 211, 107, .22); }
+.tr-posto.pieno { border-style: solid; border-color: rgba(127, 227, 160, .9); background: rgba(127, 227, 160, .12); }
+.tr-posto.sbagliato { animation: scuoti-posto .5s; border-color: #ff7a7a; }
+@keyframes scuoti-posto { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.tr-etichetta { position: absolute; left: 50%; top: -1.6em; transform: translateX(-50%); white-space: nowrap; font-size: calc(18px * var(--t, 1)); color: #ffe7a8; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.tr-vassoio { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; min-height: 90px; padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, .06); }
+.tr-pezzo { width: 120px; height: 90px; border-radius: 10px; background: rgba(255, 255, 255, .92); box-shadow: 0 4px 10px #0007; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; user-select: none; position: relative; z-index: 2; }
+.tr-pezzo img, .tr-pezzo svg { max-width: 92%; max-height: 92%; pointer-events: none; }
+.tr-pezzo.testo { padding: 6px 10px; color: var(--inchiostro, #222); font-weight: 600; text-align: center; }
+.tr-pezzo.in-mano { cursor: grabbing; z-index: 30; box-shadow: 0 12px 26px #000a; transition: none; }
+.tr-pezzo.scelto { outline: 4px solid #ffd36b; }
+.tr-pezzo.posato { width: 100%; height: 100%; background: transparent; box-shadow: none; cursor: default; }
+.tr-msg { min-height: 1.4em; margin: 8px 0 0; text-align: center; color: #c8c4dc; }
+.tr-msg.no { color: #ffb0a0; }
+
+/* personaggi «fantasma» usciti da un ritratto: un bagliore freddo e un leggero galleggiare */
+.attore.fantasma .corpo.sprite { filter: drop-shadow(0 0 6px rgba(170, 225, 255, .9)) drop-shadow(0 0 18px rgba(120, 190, 255, .45)); opacity: .93; }
+.attore.fantasma .corpo.sprite > img.vista { animation: galleggia 3.2s ease-in-out infinite; }
+@keyframes galleggia { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-2.5%); } }
+/* chi si muove sulle ruote: niente passi, un dondolio piccolissimo */
+.attore.ruote .corpo.sprite.cammina > img.vista { animation: rotola .5s ease-in-out infinite; }
+@keyframes rotola { 0%, 100% { transform: translateX(-50%) rotate(0); } 50% { transform: translateX(-50%) rotate(.6deg); } }
+/* la cornice rimasta vuota: il personaggio è sceso a passeggiare */
+.elemento.ritratto-vuoto img { filter: brightness(.3) saturate(.2) blur(1.2px); }
+
+/* cassetti per classificare: ogni posto contiene più foto, in fila */
+.tr-posto.cassetto { flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 4px; padding: 6px 4px 4px; border-style: solid; border-color: rgba(255, 211, 107, .55);
+  background: linear-gradient(#3a2c22, #2a201a); box-shadow: inset 0 6px 12px #0008; }
+.tr-posto.cassetto .tr-pezzo.posato { width: 46%; height: 42%; background: #fff; border-radius: 6px; padding: 2px; box-shadow: 0 2px 4px #0006; }
+.tr-posto.cassetto .tr-pezzo.posato { padding: 0; overflow: hidden; }
+.tr-posto.cassetto .tr-pezzo.posato img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; border-radius: 6px; }
+.tr-posto.cassetto .tr-etichetta { top: auto; bottom: calc(100% + 2px); font-weight: 700; }
+.tr-pezzo img { border-radius: 6px; }
+/* schede del museo: un gruppo per riquadro, con la foto vera */
+.scheda-griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 8px 0 12px; }
+.scheda-gruppo { background: rgba(255, 255, 255, .06); border: 2px solid rgba(255, 211, 107, .35); border-radius: 12px; padding: 8px; }
+.scheda-gruppo img { width: 100%; height: 120px; object-fit: cover; object-position: center 25%; border-radius: 8px; display: block; }
+.scheda-gruppo b { display: block; margin: 6px 0 2px; color: #ffd36b; font-size: 1.1em; }
+.scheda-gruppo p { margin: 0; font-size: .92em; line-height: 1.3; }
+.scheda-gruppo small { display: block; margin-top: 4px; color: #a9a4c0; font-size: .7em; }
+
+/* nel vassoio la foto riempie tutto il pezzo, così l'animale si vede bene */
+.tr-pezzo:not(.testo) img[src*="/foto/"] { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
+.tr-pezzo:has(img[src*="/foto/"]) { padding: 3px; }

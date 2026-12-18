@@ -15,6 +15,8 @@ Lingue.registra("fr", {
   "ui.usa": "Prendre / utiliser",
   "ui.parla": "Parler",
   "ui.chiudi": "Fermer",
+  "ui.trascinaNo": "Ça ne va pas là. Réessaie !",
+  "ui.trascinaGuida": "Fais glisser chaque pièce à sa place (ou touche la pièce, puis la place).",
   "ui.conferma": "Valider",
   "ui.cancella": "Effacer",
   "ui.annulla": "Annuler",
@@ -38,5 +40,6 @@ Lingue.registra("fr", {
   "ui.no": "Non, retour au jeu",
   "ui.salvato": "✓ Sauvegardé",
   "ui.chiEra": "Qui était-ce ? Les cartes",
-  "ui.appunti": "Notes et indices"
+  "ui.appunti": "Notes et indices",
+  "ui.crediti": "Crédits des photos et des sons"
 });

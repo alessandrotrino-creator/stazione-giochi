@@ -15,6 +15,8 @@ Lingue.registra("it", {
   "ui.usa": "Prendi / usa",
   "ui.parla": "Parla",
   "ui.chiudi": "Chiudi",
+  "ui.trascinaNo": "Non va lì. Riprova!",
+  "ui.trascinaGuida": "Trascina ogni pezzo al suo posto (oppure tocca il pezzo e poi il posto).",
   "ui.conferma": "Conferma",
   "ui.cancella": "Cancella",
   "ui.annulla": "Annulla",
@@ -38,5 +40,6 @@ Lingue.registra("it", {
   "ui.no": "No, torna al gioco",
   "ui.salvato": "✓ Salvato",
   "ui.chiEra": "Chi era? Le figurine",
-  "ui.appunti": "Appunti e indizi"
+  "ui.appunti": "Appunti e indizi",
+  "ui.crediti": "Crediti delle foto e dei suoni"
 });

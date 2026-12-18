@@ -13,6 +13,7 @@ var IMPOSTAZIONI_CASA = {
     "matematica/cap01": "OTcbcAorYzh4Dgo=",
     "matematica/t3cap01": "PDAcehU8dTg=",
     "matematica/t3cap02": "NTYBdhcnfg==",
-    "matematica/t3g1": "KDAIax8tfg=="
+    "matematica/t3g1": "KDAIax8tfg==",
+    "scienze/cap02": "OzwDeBkvfyV4"
   }
 };

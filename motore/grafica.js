@@ -16,12 +16,23 @@ var Grafica = (function () {
       (document.body || document.documentElement).appendChild(s);
     },
     sfondo: function (id, markup, dopo) { sfondi[id] = { markup: markup, dopo: dopo }; },
+    /* sfondo dipinto (immagine 1600×900, per esempio generata e poi ritoccata) più eventuali
+       luci e particelle disegnate sopra (markup SVG facoltativo) */
+    sfondoImmagine: function (id, src, sopra, dopo) {
+      sfondi[id] = { markup: '<image href="' + src + '" x="0" y="0" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>' + (sopra || ""), dopo: dopo };
+    },
+    /* un'immagine (oggetto dello zaino o della scena) al posto di un disegno vettoriale */
+    immagine: function (src, classe) {
+      return '<img class="' + (classe || "img-ogg") + '" src="' + src + '" alt="" draggable="false">';
+    },
     disegnaSfondo: function (id, contenitore) {
       var d = sfondi[id];
       contenitore.innerHTML = '<svg viewBox="0 0 1600 900" preserveAspectRatio="none">' + (d ? d.markup : "") + "</svg>";
       if (d && d.dopo) d.dopo(contenitore.firstChild);
     },
     icona: function (simbolo) {
+      // un nome di file (…png, …webp, …jpg) è un'immagine; altrimenti un simbolo SVG
+      if (/\.(png|webp|jpe?g|svg)$/i.test(simbolo)) return '<img class="img-icona" src="' + simbolo + '" alt="" draggable="false">';
       return '<svg viewBox="0 0 140 140" aria-hidden="true"><use href="#' + simbolo + '"/></svg>';
     },
 
